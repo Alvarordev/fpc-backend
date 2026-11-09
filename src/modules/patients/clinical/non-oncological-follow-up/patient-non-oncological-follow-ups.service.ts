@@ -148,12 +148,27 @@ export class PatientNonOncologicalFollowUpsService {
       manager,
     );
     const repository = manager.getRepository(PatientNonOncologicalFollowUp);
-    if (!input.id)
+    if (!input.id) {
+      // Sin fecha explícita, el hecho ocurrió en la fecha del seguimiento
+      // histórico, no el día en que se carga.
+      const followUp = await manager
+        .getRepository(FollowUp)
+        .findOneBy({ id: followUpId, subjectPatientId: patientId });
       return this.create(
         patientId,
-        { ...input, followUpId, diagnosis: input.diagnosis ?? '' },
+        {
+          ...input,
+          followUpId,
+          diagnosis: input.diagnosis ?? '',
+          occurredOn:
+            input.occurredOn ??
+            followUp?.completedOn ??
+            followUp?.scheduledOn ??
+            undefined,
+        },
         manager,
       );
+    }
 
     const existing = await repository.findOne({
       where: { id: input.id, patientId, followUpId },

@@ -6,6 +6,16 @@ import {
 } from '../../../../database/entities/patient-social-referral.entity';
 import { PatientSocialReferralUpdate } from '../../../../database/entities/patient-social-referral-update.entity';
 
+/** Más reciente primero: por fecha real del resultado y, en empate, por carga. */
+export function compareReferralUpdatesLatestFirst(
+  a: Pick<PatientSocialReferralUpdate, 'occurredOn' | 'createdAt'>,
+  b: Pick<PatientSocialReferralUpdate, 'occurredOn' | 'createdAt'>,
+): number {
+  if (a.occurredOn !== b.occurredOn)
+    return a.occurredOn < b.occurredOn ? 1 : -1;
+  return b.createdAt.getTime() - a.createdAt.getTime();
+}
+
 export class PatientSocialReferralUpdateResponseDto {
   @ApiProperty({ format: 'uuid' }) id!: string;
   @ApiProperty({ format: 'uuid' }) referralId!: string;
@@ -13,6 +23,7 @@ export class PatientSocialReferralUpdateResponseDto {
   @ApiProperty() outcome!: string;
   @ApiProperty({ type: String, nullable: true }) note!: string | null;
   @ApiProperty({ format: 'uuid' }) authorId!: string;
+  @ApiProperty({ format: 'date' }) occurredOn!: string;
   @ApiProperty({ format: 'date-time' }) createdAt!: string;
 
   static from(
@@ -25,6 +36,7 @@ export class PatientSocialReferralUpdateResponseDto {
       outcome: update.outcome,
       note: update.note,
       authorId: update.authorId,
+      occurredOn: update.occurredOn,
       createdAt: update.createdAt.toISOString(),
     };
   }
@@ -75,7 +87,7 @@ export class PatientSocialReferralResponseDto {
       createdById: referral.createdById,
       createdAt: referral.createdAt.toISOString(),
       updates: [...(referral.updates ?? [])]
-        .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
+        .sort(compareReferralUpdatesLatestFirst)
         .map((update) => PatientSocialReferralUpdateResponseDto.from(update)),
     };
   }

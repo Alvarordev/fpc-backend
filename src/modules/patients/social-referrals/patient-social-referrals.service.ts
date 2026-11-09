@@ -21,7 +21,10 @@ import {
 } from '../../../database/entities/patient-social-referral.entity';
 import { PatientSocialReferralUpdate } from '../../../database/entities/patient-social-referral-update.entity';
 import { User } from '../../../database/entities/user.entity';
-import { dateOnlyInLima } from '../../../shared/date-only/date-only.util';
+import {
+  dateOnlyInLima,
+  dateOnlyInLimaFromInput,
+} from '../../../shared/date-only/date-only.util';
 import { CatalogValueService } from '../../catalogs/catalog-value.service';
 import { PatientSummaryInvalidationService } from '../../patient-summaries/patient-summary-invalidation.service';
 import { PatientsService } from '../patients.service';
@@ -146,7 +149,27 @@ export class PatientSocialReferralsService {
         patientId,
       });
       if (!referral) throw new NotFoundException('Referral not found');
-      await this.assertFollowUp(manager, patientId, input.followUpId);
+      const followUp = await this.findFollowUp(
+        manager,
+        patientId,
+        input.followUpId,
+      );
+      const today = dateOnlyInLima(new Date());
+      // En la carga histórica el resultado ocurrió en la fecha del seguimiento,
+      // no el día en que se registra.
+      const occurredOn = input.occurredOn
+        ? dateOnlyInLimaFromInput(input.occurredOn)
+        : followUp.isHistorical
+          ? (followUp.completedOn ?? followUp.scheduledOn ?? today)
+          : today;
+      if (occurredOn > today)
+        throw new BadRequestException(
+          'La fecha del resultado no puede ser posterior a hoy.',
+        );
+      if (occurredOn < referral.openedAt)
+        throw new BadRequestException(
+          'La fecha del resultado no puede ser anterior a la apertura de la derivación.',
+        );
 
       const kind = SOCIAL_REFERRAL_OUTCOME_KIND[referral.type];
       const outcome = await this.catalogValues.resolve(kind, input.outcome, {
@@ -159,19 +182,30 @@ export class PatientSocialReferralsService {
       // (no information yet, patient unreachable); new options are final.
       const closes = item?.metadata?.closesReferral !== false;
 
-      await manager.getRepository(PatientSocialReferralUpdate).save({
-        referralId,
-        followUpId: input.followUpId,
-        outcome: outcome.code,
-        note: input.note?.trim() || null,
-        authorId,
-      });
+      const updates = manager.getRepository(PatientSocialReferralUpdate);
       // The latest outcome decides the state, so a later check can reopen it.
-      referral.status = closes
-        ? SocialReferralStatus.CLOSED
-        : SocialReferralStatus.OPEN;
-      referral.closedAt = closes ? dateOnlyInLima(new Date()) : null;
-      await repository.save(referral);
+      // Un resultado histórico anterior al último ya registrado no cambia el
+      // estado actual; en la misma fecha gana el que se carga después.
+      const isLatest = (await updates.findBy({ referralId })).every(
+        (previous) => previous.occurredOn <= occurredOn,
+      );
+      await updates.save(
+        updates.create({
+          referralId,
+          followUpId: input.followUpId,
+          outcome: outcome.code,
+          note: input.note?.trim() || null,
+          occurredOn,
+          authorId,
+        }),
+      );
+      if (isLatest) {
+        referral.status = closes
+          ? SocialReferralStatus.CLOSED
+          : SocialReferralStatus.OPEN;
+        referral.closedAt = closes ? occurredOn : null;
+        await repository.save(referral);
+      }
 
       if (
         referral.type === SocialReferralType.CONADIS &&
@@ -193,6 +227,18 @@ export class PatientSocialReferralsService {
       where: { id, patientId },
       relations: { healthCenter: true, updates: true },
     });
+  }
+
+  private async findFollowUp(
+    manager: EntityManager,
+    patientId: string,
+    followUpId: string,
+  ): Promise<FollowUp> {
+    const followUp = await manager
+      .getRepository(FollowUp)
+      .findOneBy({ id: followUpId, subjectPatientId: patientId });
+    if (!followUp) throw new NotFoundException('Follow-up not found');
+    return followUp;
   }
 
   private async assertFollowUp(

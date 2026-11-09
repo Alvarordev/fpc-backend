@@ -35,7 +35,11 @@ export class PatientSymptomReportsService {
     patientId: string,
     input: CreatePatientSymptomReportDto,
     manager?: EntityManager,
-    options: { skipAppointmentFanOut?: boolean; historical?: boolean } = {},
+    options: {
+      skipAppointmentFanOut?: boolean;
+      historical?: boolean;
+      occurredAt?: Date;
+    } = {},
   ): Promise<PatientSymptomReport> {
     if (!manager) {
       return this.repository.manager.transaction((transactionManager) =>
@@ -74,6 +78,7 @@ export class PatientSymptomReportsService {
       {
         skipAppointment: options.skipAppointmentFanOut,
         historical: options.historical,
+        occurredAt: options.occurredAt,
       },
     );
     const persistable = this.ownership.stripOwnershipFields(normalized);
@@ -86,7 +91,9 @@ export class PatientSymptomReportsService {
         diagnosisSearchDuration: normalizeDuration(
           persistable.diagnosisSearchDuration,
         ),
-        reportedTreatmentFrequency: normalizeDuration(null),
+        reportedTreatmentFrequency: normalizeDuration(
+          persistable.reportedTreatmentFrequency,
+        ),
       }),
     );
     await this.invalidations.markDirty(patientId, manager);

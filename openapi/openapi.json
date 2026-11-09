@@ -14605,6 +14605,10 @@
           "isCaregiver": {
             "type": "boolean"
           },
+          "historical": {
+            "type": "boolean",
+            "description": "Carga histórica: el acompañante se registra sin notificar a n8n (no se envía el Registro)."
+          },
           "relationship": {
             "type": "string",
             "maxLength": 50
@@ -14737,6 +14741,10 @@
           "relationship": {
             "type": "string",
             "maxLength": 100
+          },
+          "historical": {
+            "type": "boolean",
+            "description": "Carga histórica: el acompañante se registra sin notificar a n8n (no se envía el Registro)."
           }
         },
         "required": [
@@ -21931,6 +21939,10 @@
             "type": "string",
             "format": "uuid"
           },
+          "occurredOn": {
+            "type": "string",
+            "format": "date"
+          },
           "createdAt": {
             "type": "string",
             "format": "date-time"
@@ -21943,6 +21955,7 @@
           "outcome",
           "note",
           "authorId",
+          "occurredOn",
           "createdAt"
         ]
       },
@@ -22054,6 +22067,11 @@
           },
           "note": {
             "type": "string"
+          },
+          "occurredOn": {
+            "type": "string",
+            "format": "date",
+            "description": "Fecha real del resultado. Por defecto, la fecha del seguimiento si es histórico; si no, hoy."
           }
         },
         "required": [

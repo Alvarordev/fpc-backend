@@ -35,4 +35,12 @@ export class CreateCompanionDto extends CreatePatientDto {
   @IsString()
   @MaxLength(100)
   relationship?: string;
+
+  @ApiPropertyOptional({
+    description:
+      'Carga histórica: el acompañante se registra sin notificar a n8n (no se envía el Registro).',
+  })
+  @IsOptional()
+  @IsBoolean()
+  historical?: boolean;
 }

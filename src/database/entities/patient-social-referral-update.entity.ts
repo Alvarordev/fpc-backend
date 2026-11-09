@@ -40,6 +40,9 @@ export class PatientSocialReferralUpdate {
 
   @Column({ type: 'text', nullable: true }) note!: string | null;
 
+  /** Fecha real del resultado (YYYY-MM-DD); en la carga histórica es anterior a la carga. */
+  @Column({ name: 'occurred_on', type: 'date' }) occurredOn!: string;
+
   @Column({ name: 'author_id', type: 'uuid' }) authorId!: string;
 
   @ManyToOne(() => User)

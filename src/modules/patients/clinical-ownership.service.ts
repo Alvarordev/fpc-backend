@@ -17,6 +17,8 @@ export type SymptomFanOutOptions = {
   skipAppointment?: boolean;
   historical?: boolean;
   historicalLoadedById?: string;
+  /** Cuándo ocurrió el reporte; en la carga histórica, la fecha real. */
+  occurredAt?: Date;
 };
 
 @Injectable()
@@ -32,6 +34,20 @@ export class ClinicalOwnershipService {
   stripOwnershipFields(
     input: CreatePatientSymptomReportDto,
   ): CreatePatientSymptomReportDto {
+    // Sin diagnóstico recibido el tratamiento informado no tiene otra entidad
+    // dueña (diagnóstico/tratamiento o seguimiento no oncológico), así que se
+    // conserva en el reporte de síntomas para no perder la respuesta.
+    const treatmentHasOwner =
+      input.hasReceivedDiagnosis === true &&
+      Boolean(input.reportedDiagnosis?.trim());
+    const treatmentFields = treatmentHasOwner
+      ? {
+          reportedTreatment: undefined,
+          reportedTreatmentFrequency: undefined,
+          isReceivingReportedTreatment: undefined,
+          notReceivingTreatmentReason: undefined,
+        }
+      : {};
     return {
       ...input,
       healthCenterId: undefined,
@@ -46,10 +62,7 @@ export class ClinicalOwnershipService {
       isAwaitingDiagnosis: undefined,
       hasReceivedDiagnosis: undefined,
       reportedDiagnosis: undefined,
-      reportedTreatment: undefined,
-      reportedTreatmentFrequency: undefined,
-      isReceivingReportedTreatment: undefined,
-      notReceivingTreatmentReason: undefined,
+      ...treatmentFields,
     };
   }
 
@@ -76,6 +89,7 @@ export class ClinicalOwnershipService {
       enrollmentId,
       input,
       manager,
+      options.occurredAt ?? new Date(),
     );
   }
 
@@ -120,7 +134,8 @@ export class ClinicalOwnershipService {
           : MedicalAppointmentStatus.SCHEDULED,
       },
       manager,
-      !attended,
+      // La carga histórica no notifica a n8n: la cita ya pasó.
+      !attended && !options.historical,
     );
     await this.deriveUpcomingReminder(
       patientId,
@@ -171,6 +186,7 @@ export class ClinicalOwnershipService {
     enrollmentId: string | null,
     input: CreatePatientSymptomReportDto,
     manager: EntityManager,
+    occurredAt: Date,
   ): Promise<void> {
     if (input.hasReceivedDiagnosis !== true || !input.reportedDiagnosis?.trim())
       return;
@@ -200,7 +216,7 @@ export class ClinicalOwnershipService {
           patientId,
           followUpId,
           status: PatientDiagnosticStatus.CONFIRMED,
-          occurredAt: new Date(),
+          occurredAt,
           reportedDiagnosis: oncological.code,
           diagnosisId: diagnosis.id,
         }),
@@ -236,7 +252,7 @@ export class ClinicalOwnershipService {
         patientId,
         followUpId,
         status: PatientDiagnosticStatus.RULED_OUT,
-        occurredAt: new Date(),
+        occurredAt,
         reportedDiagnosis: input.reportedDiagnosis,
         diagnosisId: null,
       }),

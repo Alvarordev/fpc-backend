@@ -503,10 +503,16 @@ export class EnrollmentsService {
             : {},
         );
       if (healthPhase === PatientHealthPhase.SIGNS_AND_SYMPTOMS)
+        // La búsqueda empezó el día real del enrolamiento: si quedara con la
+        // fecha de carga, ningún seguimiento histórico podría registrar su
+        // resultado (no puede ser anterior al último estado).
         await this.diagnosticStatuses.recordSearching(
           patient.id,
           followUp.id,
           manager,
+          options.historical && enrolledOn
+            ? new Date(`${enrolledOn}T12:00:00-05:00`)
+            : undefined,
         );
       for (const appointment of medicalAppointments ?? []) {
         const appointmentInput = {
@@ -553,6 +559,10 @@ export class EnrollmentsService {
           {
             skipAppointmentFanOut: Boolean(medicalAppointments?.length),
             historical: options.historical,
+            occurredAt:
+              options.historical && enrolledOn
+                ? new Date(`${enrolledOn}T12:00:00-05:00`)
+                : undefined,
           },
         );
       if (healthBackgroundAssessment)

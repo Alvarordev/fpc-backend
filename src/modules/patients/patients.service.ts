@@ -201,12 +201,15 @@ export class PatientsService {
     // and dispatches a single Registro for the enrolled patient, so this
     // avoids sending a second one for the companion mid-enrollment —
     // fpc-back never notified n8n about companions created that way either.
+    const { historical, ...companionInput } = input;
     return this.dataSource.transaction(async (manager) => {
       const companion = await this.createCompanionWithManager(
         patientId,
-        input,
+        companionInput,
         manager,
       );
+      // En la carga histórica no se notifica: el hecho ya ocurrió.
+      if (historical) return companion;
       await this.webhooks.enqueue(
         buildRegistroEnvelope({
           fullName: companion.fullName,
@@ -1111,8 +1114,11 @@ export class PatientsService {
       contactRole,
       isCaregiver,
       relationship,
-      ...personFields
+      ...rest
     } = input;
+    // `historical` solo decide si se notifica; no es un dato de la persona.
+    const personFields = { ...rest };
+    delete personFields.historical;
     const companion = await saveCompanionOrDniConflict(
       manager.getRepository(Companion),
       personFields,

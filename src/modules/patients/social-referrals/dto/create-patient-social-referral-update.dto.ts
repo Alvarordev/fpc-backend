@@ -1,5 +1,11 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsNotEmpty, IsOptional, IsString, IsUUID } from 'class-validator';
+import {
+  IsDateString,
+  IsNotEmpty,
+  IsOptional,
+  IsString,
+  IsUUID,
+} from 'class-validator';
 
 export class CreatePatientSocialReferralUpdateDto {
   @ApiProperty({ format: 'uuid' })
@@ -17,4 +23,13 @@ export class CreatePatientSocialReferralUpdateDto {
   @IsOptional()
   @IsString()
   note?: string;
+
+  @ApiPropertyOptional({
+    format: 'date',
+    description:
+      'Fecha real del resultado. Por defecto, la fecha del seguimiento si es histórico; si no, hoy.',
+  })
+  @IsOptional()
+  @IsDateString()
+  occurredOn?: string;
 }

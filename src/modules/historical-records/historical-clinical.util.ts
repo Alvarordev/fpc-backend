@@ -1,8 +1,10 @@
 import { BadRequestException, NotFoundException } from '@nestjs/common';
-import { EntityManager } from 'typeorm';
+import { EntityManager, Not } from 'typeorm';
 import { FollowUp } from '../../database/entities/follow-up.entity';
 import { PatientAddress } from '../../database/entities/patient-address.entity';
 import { PatientDiagnosis } from '../../database/entities/patient-diagnosis.entity';
+import { PatientDiagnosticStatusEvent } from '../../database/entities/patient-diagnostic-status-event.entity';
+import { PatientDiagnosticStatus } from '../../database/entities/patient-diagnostic-status.enum';
 import {
   InsuranceType,
   PatientInsurance,
@@ -140,6 +142,15 @@ export async function attachHistoricalClinicalData(
       patientId,
       { ...input.symptomReport, followUpId },
       manager,
+      {
+        historical: true,
+        occurredAt:
+          (await historicalFollowUpOccurredAt(
+            manager,
+            patientId,
+            followUpId,
+          )) ?? undefined,
+      },
     );
   await recordHistoricalDiagnosticSearch(
     services,
@@ -327,6 +338,15 @@ export async function upsertHistoricalClinicalData(
         patientId,
         { ...values, followUpId },
         manager,
+        {
+          historical: true,
+          occurredAt:
+            (await historicalFollowUpOccurredAt(
+              manager,
+              patientId,
+              followUpId,
+            )) ?? undefined,
+        },
       );
     }
   }
@@ -487,6 +507,20 @@ async function recordHistoricalDiagnosticSearch(
     )
   )
     return;
+
+  // Si este mismo seguimiento ya registró el resultado (encontrado o
+  // descartado), el reporte no reabre la búsqueda: quedaría como estado
+  // vigente por encima del resultado.
+  const hasResult = await manager
+    .getRepository(PatientDiagnosticStatusEvent)
+    .exists({
+      where: {
+        patientId,
+        followUpId,
+        status: Not(PatientDiagnosticStatus.SEARCHING),
+      },
+    });
+  if (hasResult) return;
 
   const occurredAt = await historicalFollowUpOccurredAt(
     manager,

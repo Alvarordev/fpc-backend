@@ -26,6 +26,7 @@ describe('PatientSocialReferralsService', () => {
           Promise.resolve({ id: 'saved-id', ...value }),
         ),
         findOneBy: jest.fn(),
+        findBy: jest.fn().mockResolvedValue([]),
         existsBy: jest.fn().mockResolvedValue(true),
         update: jest.fn(),
       });
@@ -166,9 +167,11 @@ describe('PatientSocialReferralsService', () => {
       id: 'referral-id',
       type: SocialReferralType.CONADIS,
       status: SocialReferralStatus.OPEN,
+      openedAt: '2025-01-10',
       closedAt: null,
     };
     repo(PatientSocialReferral).findOneBy.mockResolvedValue(referral);
+    repo(FollowUp).findOneBy.mockResolvedValue({ isHistorical: false });
     (catalogValues.resolve as jest.Mock).mockResolvedValue({
       code: 'OBTAINED',
       label: 'Adquirió el carnet',
@@ -199,9 +202,11 @@ describe('PatientSocialReferralsService', () => {
       id: 'referral-id',
       type: SocialReferralType.SOCIAL_WORKER,
       status: SocialReferralStatus.CLOSED,
+      openedAt: '2025-01-10',
       closedAt: '2026-09-01',
     };
     repo(PatientSocialReferral).findOneBy.mockResolvedValue(referral);
+    repo(FollowUp).findOneBy.mockResolvedValue({ isHistorical: false });
     (catalogValues.resolve as jest.Mock).mockResolvedValue({
       code: 'NO_INFO',
       label: 'No hay información',
