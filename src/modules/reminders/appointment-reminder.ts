@@ -102,24 +102,10 @@ export async function createAppointmentReminder(
       ? ReminderChannel.EMAIL
       : ReminderChannel.MANUAL);
 
-  // A new version for the same specialty supersedes the previous booking.
-  await manager.query(
-    `UPDATE reminders r
-        SET status = $4, updated_at = now()
-       FROM patient_medical_appointments a
-      WHERE r.medical_appointment_id = a.id
-        AND a.patient_id = $1 AND a.specialty = $2 AND a.id <> $3
-        AND r.kind = $5 AND r.status = $6`,
-    [
-      appointment.patientId,
-      appointment.specialty,
-      appointment.id,
-      ReminderStatus.DISMISSED,
-      ReminderKind.MEDICAL_APPOINTMENT,
-      ReminderStatus.PENDING,
-    ],
-  );
-
+  // Each appointment keeps its own reminder: a patient can have several
+  // upcoming appointments of the same specialty, so creating one must never
+  // dismiss the reminders of the others. Edits to an appointment go through
+  // syncAppointmentReminder, which moves the existing reminder instead.
   const specialtyLabel =
     appointment.specialty === 'OTRO' && appointment.specialtyOther?.trim()
       ? appointment.specialtyOther.trim()
