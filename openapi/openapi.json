@@ -8834,6 +8834,71 @@
         "tags": [
           "reminders"
         ]
+      },
+      "delete": {
+        "description": "Deletes the reminder; a medical appointment that pointed to it only loses the link. With withAppointment=true the appointment it is about is deleted too, and if it was the current one of its specialty the previous one becomes current again.",
+        "operationId": "RecordDeletionsController_deleteReminder",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "withAppointment",
+            "required": false,
+            "in": "query",
+            "description": "Also delete the medical appointment the reminder is about. Rejected with 400 if the reminder has no appointment.",
+            "schema": {
+              "default": false,
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "400": {
+            "description": "Invalid query, or withAppointment is set and the reminder has no appointment",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "JWT missing, invalid, or expired"
+          },
+          "403": {
+            "description": "Only administrators may delete records"
+          },
+          "404": {
+            "description": "No se encontró el recordatorio.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Delete a reminder",
+        "tags": [
+          "Record deletions (admin)"
+        ]
       }
     },
     "/reminders/{id}/message": {

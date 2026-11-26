@@ -27,6 +27,7 @@ import {
 import { Roles } from '../../shared/decorators/roles.decorator';
 import { ApiErrorResponseDto } from '../../shared/filters/api-error-response.dto';
 import { DeleteDiagnosisQueryDto } from './dto/delete-diagnosis-query.dto';
+import { DeleteReminderQueryDto } from './dto/delete-reminder-query.dto';
 import { RecordDeletionsService } from './record-deletions.service';
 
 /**
@@ -116,5 +117,30 @@ export class RecordDeletionsController {
     @Param('treatmentId', ParseUUIDPipe) treatmentId: string,
   ) {
     return this.service.deleteTreatment(patientId, treatmentId);
+  }
+
+  @Delete('reminders/:id')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({
+    summary: 'Delete a reminder',
+    description:
+      'Deletes the reminder; a medical appointment that pointed to it only loses the link. With withAppointment=true the appointment it is about is deleted too, and if it was the current one of its specialty the previous one becomes current again.',
+  })
+  @ApiParam({ name: 'id', format: 'uuid' })
+  @ApiNoContentResponse()
+  @ApiBadRequestResponse({
+    description:
+      'Invalid query, or withAppointment is set and the reminder has no appointment',
+    type: ApiErrorResponseDto,
+  })
+  @ApiNotFoundResponse({
+    description: 'No se encontró el recordatorio.',
+    type: ApiErrorResponseDto,
+  })
+  deleteReminder(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Query() query: DeleteReminderQueryDto,
+  ) {
+    return this.service.deleteReminder(id, query);
   }
 }

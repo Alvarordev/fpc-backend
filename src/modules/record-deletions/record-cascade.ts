@@ -343,7 +343,7 @@ async function deleteSocialReferralsOf(
   }
 }
 
-type VersionGroups = {
+export type VersionGroups = {
   insurancePatients: string[];
   treatmentSeries: string[];
   appointments: { patientId: string; specialty: string }[];
@@ -378,7 +378,7 @@ async function currentVersionsOwnedBy(
 }
 
 /** Marca como vigente la versión más reciente que quedó en cada grupo, si no hay otra vigente. */
-async function restorePreviousVersions(
+export async function restorePreviousVersions(
   manager: EntityManager,
   groups: VersionGroups,
 ) {
@@ -410,4 +410,52 @@ async function restorePreviousVersions(
                            WHERE patient_id = $1 AND specialty = $2 AND is_current)`,
       [patientId, specialty],
     );
+}
+
+/**
+ * Borra un recordatorio. Con `withAppointment` borra también la cita médica a
+ * la que avisa; si era la vigente de su especialidad, la anterior vuelve a
+ * serlo. Otros recordatorios de esa cita sólo pierden el vínculo.
+ */
+export async function deleteReminder(
+  manager: EntityManager,
+  reminder: Pick<Reminder, 'id' | 'medicalAppointmentId'>,
+  withAppointment: boolean,
+): Promise<{ deletedAppointmentPatientId: string | null }> {
+  const appointment =
+    withAppointment && reminder.medicalAppointmentId
+      ? await manager.findOne(PatientMedicalAppointment, {
+          where: { id: reminder.medicalAppointmentId },
+          select: {
+            id: true,
+            patientId: true,
+            specialty: true,
+            isCurrent: true,
+          },
+        })
+      : null;
+
+  await manager.update(
+    PatientMedicalAppointment,
+    { reminderId: reminder.id },
+    { reminderId: null },
+  );
+  await manager.delete(Reminder, { id: reminder.id });
+  if (!appointment) return { deletedAppointmentPatientId: null };
+
+  await manager.update(
+    Reminder,
+    { medicalAppointmentId: appointment.id },
+    { medicalAppointmentId: null },
+  );
+  await manager.delete(PatientMedicalAppointment, { id: appointment.id });
+  if (appointment.isCurrent)
+    await restorePreviousVersions(manager, {
+      insurancePatients: [],
+      treatmentSeries: [],
+      appointments: [
+        { patientId: appointment.patientId, specialty: appointment.specialty },
+      ],
+    });
+  return { deletedAppointmentPatientId: appointment.patientId };
 }

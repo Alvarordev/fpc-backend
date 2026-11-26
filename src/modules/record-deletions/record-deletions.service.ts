@@ -10,11 +10,13 @@ import { FollowUp } from '../../database/entities/follow-up.entity';
 import { FollowUpPurpose } from '../../database/entities/follow-up.enums';
 import { PatientDiagnosis } from '../../database/entities/patient-diagnosis.entity';
 import { PatientTreatment } from '../../database/entities/patient-treatment.entity';
+import { Reminder } from '../../database/entities/reminder.entity';
 import { PatientHealthSubcategoryService } from '../patients/health-subcategory/patient-health-subcategory.service';
 import { PatientSummaryInvalidationService } from '../patient-summaries/patient-summary-invalidation.service';
 import {
   deleteDiagnoses,
   deleteRecordsOwnedByFollowUp,
+  deleteReminder,
   deleteTreatments,
 } from './record-cascade';
 
@@ -114,6 +116,35 @@ export class RecordDeletionsService {
         throw new NotFoundException('No se encontró el tratamiento.');
       await deleteTreatments(manager, [treatmentId]);
       await this.afterClinicalChange(patientId, manager);
+    });
+  }
+
+  async deleteReminder(
+    id: string,
+    options: { withAppointment?: boolean } = {},
+  ): Promise<void> {
+    await this.dataSource.transaction(async (manager) => {
+      const reminder = await manager.findOne(Reminder, {
+        where: { id },
+        select: { id: true, medicalAppointmentId: true },
+      });
+      if (!reminder)
+        throw new NotFoundException('No se encontró el recordatorio.');
+      if (options.withAppointment && !reminder.medicalAppointmentId)
+        throw new BadRequestException(
+          'El recordatorio no está ligado a una cita médica.',
+        );
+      const { deletedAppointmentPatientId } = await deleteReminder(
+        manager,
+        reminder,
+        options.withAppointment ?? false,
+      );
+      // Las citas forman parte del resumen clínico; un recordatorio solo, no.
+      if (deletedAppointmentPatientId)
+        await this.invalidations.markDirty(
+          deletedAppointmentPatientId,
+          manager,
+        );
     });
   }
 
