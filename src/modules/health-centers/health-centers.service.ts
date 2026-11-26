@@ -43,6 +43,10 @@ export class HealthCentersService {
         ...input,
         careCategory: input.careCategory ?? null,
         institution: input.institution ?? null,
+        institutionOther:
+          input.institution === 'OTRO'
+            ? (input.institutionOther ?? null)
+            : null,
         ubigeoDistrictCode: input.ubigeoDistrictCode ?? null,
         renipressCode: input.renipressCode ?? null,
         slug: this.slug(input.name),
@@ -82,7 +86,8 @@ export class HealthCentersService {
       .addSelect(this.patientCountSubquery(), 'patientCount')
       .where('health_center.id = :id', { id });
     const [item] = await this.withPatientCounts(query);
-    if (!item) throw new NotFoundException('No se encontró el establecimiento.');
+    if (!item)
+      throw new NotFoundException('No se encontró el establecimiento.');
     return item;
   }
 
@@ -90,6 +95,8 @@ export class HealthCentersService {
     const item = await this.findOne(id);
     await this.assertReferences(input, id);
     Object.assign(item, input);
+    // El texto libre sólo tiene sentido con OTRO; al cambiar a otra institución se limpia.
+    if (item.institution !== 'OTRO') item.institutionOther = null;
     if (input.name) item.slug = this.slug(input.name);
     await this.repository.save(item);
     return this.findOne(id);

@@ -106,6 +106,14 @@ export class HealthCenter {
   careLevel!: HealthCenterCareLevel | null;
   @Column({ type: 'varchar', length: 30, nullable: true })
   institution!: HealthCenterInstitution | null;
+  /** Nombre de la institución cuando `institution` es OTRO. En mayúsculas. */
+  @Column({
+    name: 'institution_other',
+    type: 'varchar',
+    length: 120,
+    nullable: true,
+  })
+  institutionOther!: string | null;
   @Column({
     name: 'ubigeo_district_code',
     type: 'varchar',

@@ -16944,6 +16944,12 @@
             ],
             "type": "string"
           },
+          "institutionOther": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 120,
+            "description": "Nombre de la institución cuando institution es OTRO. Se guarda en mayúsculas."
+          },
           "ubigeoDistrictCode": {
             "type": "string",
             "nullable": true,
@@ -17042,6 +17048,10 @@
             ],
             "type": "string"
           },
+          "institutionOther": {
+            "type": "string",
+            "nullable": true
+          },
           "ubigeoDistrictCode": {
             "type": "string",
             "nullable": true
@@ -17074,6 +17084,7 @@
           "careCategory",
           "careLevel",
           "institution",
+          "institutionOther",
           "ubigeoDistrictCode",
           "renipressCode",
           "isActive",
@@ -17146,6 +17157,12 @@
               "OTRO"
             ],
             "type": "string"
+          },
+          "institutionOther": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 120,
+            "description": "Nombre de la institución cuando institution es OTRO. Se guarda en mayúsculas."
           },
           "ubigeoDistrictCode": {
             "type": "string",

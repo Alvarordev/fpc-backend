@@ -1,4 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { Transform } from 'class-transformer';
 import {
   IsIn,
   IsOptional,
@@ -31,6 +32,20 @@ export class CreateHealthCenterDto {
   @IsOptional()
   @IsIn(HEALTH_CENTER_INSTITUTIONS)
   institution?: HealthCenterInstitution | null;
+
+  @ApiPropertyOptional({
+    description:
+      'Nombre de la institución cuando institution es OTRO. Se guarda en mayúsculas.',
+    nullable: true,
+    maxLength: 120,
+  })
+  @IsOptional()
+  @Transform(({ value }: { value: unknown }) =>
+    typeof value === 'string' ? value.trim().toUpperCase() || null : value,
+  )
+  @IsString()
+  @MaxLength(120)
+  institutionOther?: string | null;
 
   @ApiPropertyOptional({ description: 'INEI district code', nullable: true })
   @IsOptional()

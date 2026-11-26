@@ -22,6 +22,7 @@ export class HealthCenterResponseDto {
   careLevel!: HealthCenterCareLevel | null;
   @ApiProperty({ enum: HEALTH_CENTER_INSTITUTIONS, nullable: true })
   institution!: HealthCenterInstitution | null;
+  @ApiProperty({ nullable: true }) institutionOther!: string | null;
   @ApiProperty({ nullable: true }) ubigeoDistrictCode!: string | null;
   @ApiProperty({ nullable: true }) renipressCode!: string | null;
   @ApiProperty() isActive!: boolean;
@@ -38,6 +39,7 @@ export class HealthCenterResponseDto {
       careCategory: item.careCategory,
       careLevel: item.careLevel,
       institution: item.institution,
+      institutionOther: item.institutionOther,
       ubigeoDistrictCode: item.ubigeoDistrictCode,
       renipressCode: item.renipressCode,
       isActive: item.isActive,

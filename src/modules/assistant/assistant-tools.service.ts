@@ -257,6 +257,7 @@ export class AssistantToolsService {
             department: center.department,
             careLevel: center.careLevel,
             institution: center.institution,
+            institutionOther: center.institutionOther,
           })),
         };
       },
