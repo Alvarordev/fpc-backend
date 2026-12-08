@@ -9,7 +9,7 @@ import {
 } from '@nestjs/common';
 import { Cron, CronExpression } from '@nestjs/schedule';
 import { InjectRepository } from '@nestjs/typeorm';
-import { DataSource, LessThanOrEqual, Repository } from 'typeorm';
+import { DataSource, IsNull, LessThanOrEqual, Repository } from 'typeorm';
 import { MedicalAppointmentStatus } from '../../database/entities/medical-appointment-status.enum';
 import { PatientMedicalAppointment } from '../../database/entities/patient-medical-appointment.entity';
 import { ReminderKind } from '../../database/entities/reminder-kind.enum';
@@ -559,6 +559,7 @@ export class RemindersService {
         {
           patientId: input.subjectPatientId,
           specialty,
+          diagnosisId: IsNull(),
           isCurrent: true,
         },
         {
@@ -813,10 +814,12 @@ export class RemindersService {
       {
         patientId: existing.patientId,
         specialty: existing.specialty,
+        diagnosisId: existing.diagnosisId ?? IsNull(),
         isCurrent: true,
       },
       {
         patientId: existing.patientId,
+        diagnosisId: existing.diagnosisId,
         followUpId: existing.followUpId,
         specialty: existing.specialty,
         healthCenterId: existing.healthCenterId,
@@ -880,10 +883,12 @@ export class RemindersService {
       {
         patientId: existing.patientId,
         specialty: existing.specialty,
+        diagnosisId: existing.diagnosisId ?? IsNull(),
         isCurrent: true,
       },
       {
         patientId: existing.patientId,
+        diagnosisId: existing.diagnosisId,
         followUpId: existing.followUpId,
         specialty: existing.specialty,
         healthCenterId: existing.healthCenterId,
@@ -926,10 +931,12 @@ export class RemindersService {
       {
         patientId: existing.patientId,
         specialty: existing.specialty,
+        diagnosisId: existing.diagnosisId ?? IsNull(),
         isCurrent: true,
       },
       {
         patientId: existing.patientId,
+        diagnosisId: existing.diagnosisId,
         followUpId: existing.followUpId,
         specialty: existing.specialty,
         healthCenterId:

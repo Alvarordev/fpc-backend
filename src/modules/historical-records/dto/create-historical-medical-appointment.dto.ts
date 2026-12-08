@@ -32,6 +32,14 @@ export class CreateHistoricalMedicalAppointmentDto {
   @IsUUID()
   referredHealthCenterId?: string;
 
+  @ApiPropertyOptional({
+    format: 'uuid',
+    description: 'Diagnosis of the patient this consultation is for',
+  })
+  @IsOptional()
+  @IsUUID()
+  diagnosisId?: string;
+
   @ApiProperty()
   @IsString()
   @MaxLength(255)

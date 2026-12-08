@@ -20,6 +20,8 @@ export class CreatePatientMedicalAppointmentDto {
   @IsUUID() followUpId!: string;
   @IsOptional() @IsUUID() healthCenterId?: string;
   @IsOptional() @IsUUID() referredHealthCenterId?: string;
+  /** Diagnóstico del paciente por el que se atiende. */
+  @IsOptional() @IsUUID() diagnosisId?: string;
   @IsString() specialty!: string;
   @IsOptional() @IsString() specialtyOther?: string;
   @IsOptional() @IsDateString() appointmentDate?: string;

@@ -15102,6 +15102,15 @@
             "type": "string",
             "maxLength": 100,
             "description": "Temporary client reference used to associate treatments; required by enrollments"
+          },
+          "attendingConsultations": {
+            "type": "boolean",
+            "description": "Whether the patient attends medical consultations for this diagnosis. When any diagnosis sends it, consultations are registered per diagnosis: one medical appointment (diagnosisRef) for each attending diagnosis and a note for each that is not; the enrollment-level answer is derived from them."
+          },
+          "notAttendingConsultationsNote": {
+            "type": "string",
+            "maxLength": 2000,
+            "description": "Why the patient does not attend consultations for this diagnosis"
           }
         },
         "required": [
@@ -15378,6 +15387,11 @@
               "MANUAL"
             ],
             "type": "string"
+          },
+          "diagnosisRef": {
+            "type": "string",
+            "maxLength": 100,
+            "description": "clientRef of the enrollment diagnosis this consultation is for"
           }
         },
         "required": [
@@ -17675,6 +17689,11 @@
             "type": "string",
             "nullable": true
           },
+          "diagnosisId": {
+            "type": "string",
+            "nullable": true,
+            "format": "uuid"
+          },
           "specialty": {
             "type": "string"
           },
@@ -17761,6 +17780,7 @@
           "followUpId",
           "healthCenterId",
           "healthCenterName",
+          "diagnosisId",
           "specialty",
           "appointmentDate",
           "appointmentTime",
@@ -19305,6 +19325,15 @@
             "type": "boolean",
             "nullable": true
           },
+          "attendingConsultations": {
+            "type": "boolean",
+            "nullable": true,
+            "description": "Whether the patient attends medical consultations for this diagnosis"
+          },
+          "notAttendingConsultationsNote": {
+            "type": "string",
+            "nullable": true
+          },
           "isCurrent": {
             "type": "boolean"
           },
@@ -19336,6 +19365,8 @@
           "waitTimeForDiagnosis",
           "hasMedicalReport",
           "isSepaActiveReferral",
+          "attendingConsultations",
+          "notAttendingConsultationsNote",
           "isCurrent",
           "changeReason",
           "createdAt"
@@ -19668,6 +19699,11 @@
             "type": "string",
             "nullable": true
           },
+          "diagnosisId": {
+            "type": "string",
+            "nullable": true,
+            "format": "uuid"
+          },
           "specialty": {
             "type": "string"
           },
@@ -19751,6 +19787,7 @@
           "patientId",
           "followUpId",
           "healthCenterId",
+          "diagnosisId",
           "specialty",
           "appointmentDate",
           "appointmentTime",
@@ -20923,6 +20960,10 @@
             "format": "uuid"
           },
           "referredHealthCenterId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "diagnosisId": {
             "type": "string",
             "format": "uuid"
           },
@@ -24478,6 +24519,15 @@
             "maxLength": 100,
             "description": "Temporary client reference used to associate treatments; required by enrollments"
           },
+          "attendingConsultations": {
+            "type": "boolean",
+            "description": "Whether the patient attends medical consultations for this diagnosis. When any diagnosis sends it, consultations are registered per diagnosis: one medical appointment (diagnosisRef) for each attending diagnosis and a note for each that is not; the enrollment-level answer is derived from them."
+          },
+          "notAttendingConsultationsNote": {
+            "type": "string",
+            "maxLength": 2000,
+            "description": "Why the patient does not attend consultations for this diagnosis"
+          },
           "id": {
             "type": "string",
             "format": "uuid"
@@ -25148,6 +25198,11 @@
             "type": "string",
             "format": "uuid"
           },
+          "diagnosisId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Diagnosis of the patient this consultation is for"
+          },
           "specialty": {
             "type": "string",
             "maxLength": 255
@@ -25320,6 +25375,11 @@
           "referredHealthCenterId": {
             "type": "string",
             "format": "uuid"
+          },
+          "diagnosisId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Diagnosis of the patient this consultation is for"
           },
           "specialty": {
             "type": "string",

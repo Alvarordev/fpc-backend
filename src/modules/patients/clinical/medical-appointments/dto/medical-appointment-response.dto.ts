@@ -11,6 +11,7 @@ export class MedicalAppointmentResponseDto {
   @ApiProperty({ format: 'uuid', nullable: true }) healthCenterId!:
     string | null;
   @ApiProperty({ nullable: true }) healthCenterName!: string | null;
+  @ApiProperty({ format: 'uuid', nullable: true }) diagnosisId!: string | null;
   @ApiProperty() specialty!: string;
   @ApiProperty({ format: 'date', nullable: true })
   appointmentDate!: string | null;
@@ -46,6 +47,7 @@ export class MedicalAppointmentResponseDto {
       followUpId: appointment.followUpId,
       healthCenterId: appointment.healthCenterId,
       healthCenterName: appointment.healthCenter?.name ?? null,
+      diagnosisId: appointment.diagnosisId,
       specialty: appointment.specialty,
       appointmentDate: appointment.appointmentDate,
       appointmentTime: appointment.appointmentTime,

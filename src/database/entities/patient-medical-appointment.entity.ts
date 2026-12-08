@@ -13,15 +13,16 @@ import { HealthCenter } from './health-center.entity';
 import { FollowUp } from './follow-up.entity';
 import { MedicalAppointmentStatus } from './medical-appointment-status.enum';
 import { Patient } from './patient.entity';
+import { PatientDiagnosis } from './patient-diagnosis.entity';
 import { Reminder } from './reminder.entity';
 import { User } from './user.entity';
 
 @Entity('patient_medical_appointments')
 @Check(`"status" IN ('SCHEDULED','COMPLETED','CANCELLED','NO_ANSWER')`)
-@Index('UQ_patient_medical_appointments_current', ['patientId', 'specialty'], {
-  unique: true,
-  where: '"is_current" = true',
-})
+// UQ_patient_medical_appointments_current: una cita vigente por paciente,
+// diagnóstico y especialidad. Es un índice por expresión (COALESCE del
+// diagnóstico), así que vive solo en la migración MedicalConsultationsByDiagnosis.
+@Index('IDX_patient_medical_appointments_diagnosis_id', ['diagnosisId'])
 @Index('IDX_patient_medical_appointments_patient_id', ['patientId'])
 @Index('IDX_patient_medical_appointments_follow_up_id', ['followUpId'])
 @Index('IDX_patient_medical_appointments_health_center_id', ['healthCenterId'])
@@ -52,6 +53,12 @@ export class PatientMedicalAppointment {
   @ManyToOne(() => HealthCenter)
   @JoinColumn({ name: 'referred_health_center_id' })
   referredHealthCenter!: HealthCenter | null;
+  /** Diagnóstico por el que se atiende; null si no se sabe o no hay. */
+  @Column({ name: 'diagnosis_id', type: 'uuid', nullable: true })
+  diagnosisId!: string | null;
+  @ManyToOne(() => PatientDiagnosis, { onDelete: 'SET NULL' })
+  @JoinColumn({ name: 'diagnosis_id' })
+  diagnosis?: PatientDiagnosis | null;
   @Column({ type: 'varchar', length: 255 }) specialty!: string;
   @Column({ name: 'specialty_other', type: 'text', nullable: true })
   specialtyOther!: string | null;

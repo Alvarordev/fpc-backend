@@ -4,10 +4,11 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { EntityManager, Repository } from 'typeorm';
+import { EntityManager, IsNull, Repository } from 'typeorm';
 import { HealthCenter } from '../../../../database/entities/health-center.entity';
 import { FollowUp } from '../../../../database/entities/follow-up.entity';
 import { MedicalAppointmentStatus } from '../../../../database/entities/medical-appointment-status.enum';
+import { PatientDiagnosis } from '../../../../database/entities/patient-diagnosis.entity';
 import { PatientMedicalAppointment } from '../../../../database/entities/patient-medical-appointment.entity';
 import { PatientRole } from '../../../../database/entities/patient-role.enum';
 import { HistoryVersioningService } from '../../history-versioning/history-versioning.service';
@@ -53,6 +54,11 @@ export class PatientMedicalAppointmentsService {
       }))
     )
       throw new NotFoundException('No se encontró el seguimiento.');
+    await assertDiagnosisOfPatient(
+      manager ?? this.repository.manager,
+      patientId,
+      input.diagnosisId,
+    );
     const specialty = await this.catalogValues.resolve(
       'medical_specialty',
       input.specialty,
@@ -71,19 +77,27 @@ export class PatientMedicalAppointmentsService {
       nextAppointmentSpecialty: nextSpecialty?.code ?? null,
       nextAppointmentSpecialtyOther: nextSpecialty?.other ?? null,
       patientId,
+      diagnosisId: input.diagnosisId ?? null,
       status: input.status ?? MedicalAppointmentStatus.SCHEDULED,
       isHistorical: false,
+    };
+    // Una cita vigente por diagnóstico y especialidad.
+    const currentWhere = {
+      patientId,
+      specialty: specialty.code,
+      diagnosisId: input.diagnosisId ?? IsNull(),
+      isCurrent: true,
     };
     const appointment = await (manager
       ? this.versioning.replaceCurrent(
           PatientMedicalAppointment,
-          { patientId, specialty: specialty.code, isCurrent: true },
+          currentWhere,
           catalogued,
           manager,
         )
       : this.versioning.replaceCurrent(
           PatientMedicalAppointment,
-          { patientId, specialty: specialty.code, isCurrent: true },
+          currentWhere,
           catalogued,
         ));
     await createAppointmentReminder(
@@ -141,6 +155,11 @@ export class PatientMedicalAppointmentsService {
           .existsBy({ id: input.healthCenterId }))
       )
         throw new NotFoundException('No se encontró el establecimiento.');
+      await assertDiagnosisOfPatient(
+        transactionManager,
+        input.patientId,
+        input.diagnosisId,
+      );
       const specialty = await this.catalogValues.resolve(
         'medical_specialty',
         input.specialty,
@@ -162,6 +181,7 @@ export class PatientMedicalAppointmentsService {
           followUpId: input.followUpId,
           healthCenterId: input.healthCenterId ?? null,
           referredHealthCenterId: input.referredHealthCenterId ?? null,
+          diagnosisId: input.diagnosisId ?? null,
           specialty: specialty.code,
           specialtyOther: specialty.other ?? null,
           appointmentDate: input.appointmentDate ?? null,
@@ -201,4 +221,19 @@ export class PatientMedicalAppointmentsService {
       order: { appointmentDate: 'DESC', createdAt: 'DESC', id: 'DESC' },
     });
   }
+}
+
+/** La cita solo puede ir ligada a un diagnóstico del mismo paciente. */
+async function assertDiagnosisOfPatient(
+  manager: EntityManager,
+  patientId: string,
+  diagnosisId: string | undefined,
+) {
+  if (
+    diagnosisId &&
+    !(await manager
+      .getRepository(PatientDiagnosis)
+      .existsBy({ id: diagnosisId, patientId }))
+  )
+    throw new NotFoundException('No se encontró el diagnóstico del paciente.');
 }

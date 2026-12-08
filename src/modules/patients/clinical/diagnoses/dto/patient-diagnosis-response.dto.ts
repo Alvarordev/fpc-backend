@@ -64,6 +64,16 @@ export class PatientDiagnosisResponseDto {
   @ApiProperty({ nullable: true })
   isSepaActiveReferral!: boolean | null;
 
+  @ApiProperty({
+    nullable: true,
+    description:
+      'Whether the patient attends medical consultations for this diagnosis',
+  })
+  attendingConsultations!: boolean | null;
+
+  @ApiProperty({ nullable: true })
+  notAttendingConsultationsNote!: string | null;
+
   @ApiProperty()
   isCurrent!: boolean;
 
@@ -97,6 +107,8 @@ export class PatientDiagnosisResponseDto {
       ),
       hasMedicalReport: diagnosis.hasMedicalReport,
       isSepaActiveReferral: diagnosis.isSepaActiveReferral,
+      attendingConsultations: diagnosis.attendingConsultations,
+      notAttendingConsultationsNote: diagnosis.notAttendingConsultationsNote,
       isCurrent: diagnosis.isCurrent,
       changeReason: diagnosis.changeReason,
       createdAt: diagnosis.createdAt.toISOString(),
