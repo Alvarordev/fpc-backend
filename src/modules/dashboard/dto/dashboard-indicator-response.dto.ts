@@ -392,3 +392,84 @@ export class DashboardProgramStatusResponseDto {
   })
   dropout!: number;
 }
+
+export class DashboardCallsByDayDto {
+  @ApiProperty({ format: 'date', description: 'Day in America/Lima.' })
+  date!: string;
+
+  @ApiProperty({ description: 'Calls made that day.' })
+  count!: number;
+}
+
+export class DashboardMonitoringResponseDto {
+  @ApiProperty({ type: DashboardIndicatorMetaDto })
+  meta!: DashboardIndicatorMetaDto;
+
+  @ApiProperty({
+    description:
+      'Total contacts: contact attempts by CALL or VIDEO_CALL in the period.',
+  })
+  calls!: number;
+
+  @ApiProperty({
+    type: DashboardCallsByDayDto,
+    isArray: true,
+    description:
+      'Calls per day in America/Lima, every day of the period with 0 where there were none.',
+  })
+  callsByDay!: DashboardCallsByDayDto[];
+
+  @ApiProperty({
+    description: 'Calls divided by the number of days of the period.',
+  })
+  avgCallsPerDay!: number;
+
+  @ApiProperty({
+    description: 'Calls with outcome CONTACTED, including orientation calls.',
+  })
+  effectiveCalls!: number;
+
+  @ApiProperty({
+    description:
+      'Subset of effectiveCalls made to a prospect referred to another institution.',
+  })
+  orientationCalls!: number;
+
+  @ApiProperty({ description: 'Calls with outcome NO_ANSWER.' })
+  unansweredCalls!: number;
+
+  @ApiProperty({
+    description:
+      'Calls with outcome WRONG_NUMBER or REJECTED: calls = effectiveCalls + unansweredCalls + otherFailedCalls.',
+  })
+  otherFailedCalls!: number;
+
+  @ApiProperty({
+    description:
+      'remindersSent + effectiveFollowUpMessages + orientationMessages.',
+  })
+  effectiveMessages!: number;
+
+  @ApiProperty({
+    description: 'Reminders with sent_at inside the period.',
+  })
+  remindersSent!: number;
+
+  @ApiProperty({
+    description:
+      'WhatsApp attempts with outcome CONTACTED that are not orientation.',
+  })
+  effectiveFollowUpMessages!: number;
+
+  @ApiProperty({
+    description:
+      'WhatsApp attempts with outcome CONTACTED made to a prospect referred to another institution.',
+  })
+  orientationMessages!: number;
+
+  @ApiProperty({
+    description:
+      'WhatsApp attempts with outcome other than CONTACTED (includes WhatsApp calls, which share the channel).',
+  })
+  ineffectiveMessages!: number;
+}

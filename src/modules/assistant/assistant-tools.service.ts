@@ -61,6 +61,7 @@ const INDICATOR_GROUPS = [
   'adherence',
   'abandonment',
   'satisfaction',
+  'monitoring',
 ] as const;
 type IndicatorGroup = (typeof INDICATOR_GROUPS)[number];
 
@@ -172,6 +173,7 @@ export class AssistantToolsService {
       adherence: (q) => this.indicators.getAdherence(q),
       abandonment: (q) => this.indicators.getAbandonment(q),
       satisfaction: (q) => this.indicators.getSatisfaction(q),
+      monitoring: (q) => this.indicators.getMonitoring(q),
     };
     return {
       label: 'Indicadores del dashboard',
@@ -179,7 +181,7 @@ export class AssistantToolsService {
       declaration: {
         name: 'get_indicators',
         description:
-          'Indicadores del programa SEPA, los mismos del dashboard. Grupos: demographics (edad, sexo, residencia, educación, seguro, lengua), epidemiology (mortalidad, tipo de cáncer, estadio, por departamento), management (gestión SEPA: afiliaciones, derivaciones, diagnósticos, tratamientos), productivity (tiempos de atención y beneficios recibidos), adherence (cumplimiento y barreras de tratamiento), abandonment (abandono y bajas), satisfaction (encuestas). Exige period=year con year, period=month con year y month, o rango from/to. Para personas con correo o recordatorios pendientes usa search_patients; para sus tareas usa get_call_center_workload.',
+          'Indicadores del programa SEPA, los mismos del dashboard. Grupos: demographics (edad, sexo, residencia, educación, seguro, lengua), epidemiology (mortalidad, tipo de cáncer, estadio, por departamento), management (gestión SEPA: afiliaciones, derivaciones, diagnósticos, tratamientos), productivity (tiempos de atención y beneficios recibidos), adherence (cumplimiento y barreras de tratamiento), abandonment (abandono y bajas), satisfaction (encuestas), monitoring (llamadas y mensajes del call center: contactos, efectivas, no respondidas, mensajes efectivos y no efectivos; incluye prospectos e ignora population). Exige period=year con year, period=month con year y month, o rango from/to. Para personas con correo o recordatorios pendientes usa search_patients; para sus tareas usa get_call_center_workload.',
         parameters: {
           type: SchemaType.OBJECT,
           properties: {

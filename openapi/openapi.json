@@ -1801,6 +1801,191 @@
         ]
       }
     },
+    "/dashboard/indicators/monitoring": {
+      "get": {
+        "operationId": "DashboardController_getMonitoring",
+        "parameters": [
+          {
+            "name": "period",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": "month",
+              "type": "string",
+              "enum": [
+                "month",
+                "year"
+              ]
+            }
+          },
+          {
+            "name": "year",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 2000,
+              "maximum": 2100,
+              "example": 2026,
+              "type": "number"
+            }
+          },
+          {
+            "name": "month",
+            "required": false,
+            "in": "query",
+            "description": "Required with period=month and year. Month is one-based.",
+            "schema": {
+              "minimum": 1,
+              "maximum": 12,
+              "example": 8,
+              "type": "number"
+            }
+          },
+          {
+            "name": "from",
+            "required": false,
+            "in": "query",
+            "description": "Inclusive Lima calendar date. Use with to as an alternative to period/year/month.",
+            "schema": {
+              "example": "2026-01-01",
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "required": false,
+            "in": "query",
+            "description": "Exclusive Lima calendar date. Use with from.",
+            "schema": {
+              "example": "2026-02-01",
+              "type": "string"
+            }
+          },
+          {
+            "name": "timezone",
+            "required": false,
+            "in": "query",
+            "description": "Only America/Lima is supported.",
+            "schema": {
+              "default": "America/Lima",
+              "example": "America/Lima",
+              "type": "string",
+              "enum": [
+                "America/Lima"
+              ]
+            }
+          },
+          {
+            "name": "population",
+            "required": false,
+            "in": "query",
+            "description": "all_active: patients enrolled before the period end whose last activity event at that moment is ACTIVE/REACTIVE. active_in_period: those of all_active with an enrollment, completed follow-up or psycho-oncology session in the period. enrolled_in_period: first enrollment inside the period, whatever their status.",
+            "schema": {
+              "default": "all_active",
+              "type": "string",
+              "enum": [
+                "all_active",
+                "active_in_period",
+                "enrolled_in_period"
+              ]
+            }
+          },
+          {
+            "name": "department",
+            "required": false,
+            "in": "query",
+            "description": "Residence department of the primary address (catalog value, case and spaces ignored).",
+            "schema": {
+              "maxLength": 80,
+              "pattern": "^[A-Za-zÑñ _-]+$",
+              "example": "LIMA",
+              "type": "string"
+            }
+          },
+          {
+            "name": "healthCenterId",
+            "required": false,
+            "in": "query",
+            "description": "Primary health center of the patient.",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "agentId",
+            "required": false,
+            "in": "query",
+            "description": "Patients with at least one follow-up handled by this agent.",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "healthPhase",
+            "required": false,
+            "in": "query",
+            "description": "Current health phase of the patient.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "CANCER_DIAGNOSIS",
+                "ANNUAL_CHECKUP",
+                "SIGNS_AND_SYMPTOMS"
+              ]
+            }
+          },
+          {
+            "name": "healthSubcategory",
+            "required": false,
+            "in": "query",
+            "description": "Current health subcategory of the patient.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "SIGNS_AND_SYMPTOMS_PATIENT",
+                "ACTIVE_TREATMENT",
+                "UNDER_CONTROLS",
+                "TREATMENT_ABANDONED",
+                "PALLIATIVE_NO_ACTIVE_TREATMENT",
+                "CANCER_RULED_OUT"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DashboardMonitoringResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The indicator period or timezone is invalid"
+          },
+          "401": {
+            "description": "JWT missing, invalid, or expired"
+          },
+          "403": {
+            "description": "Administrator or foundation role required"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Get call center monitoring indicators (calls, calls per day, effective and ineffective messages)",
+        "tags": [
+          "dashboard"
+        ]
+      }
+    },
     "/dashboard/indicators/abandonment": {
       "get": {
         "operationId": "DashboardController_getAbandonment",
@@ -14118,6 +14303,98 @@
           "activeByPhase",
           "deceased",
           "dropout"
+        ]
+      },
+      "DashboardCallsByDayDto": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date",
+            "description": "Day in America/Lima."
+          },
+          "count": {
+            "type": "number",
+            "description": "Calls made that day."
+          }
+        },
+        "required": [
+          "date",
+          "count"
+        ]
+      },
+      "DashboardMonitoringResponseDto": {
+        "type": "object",
+        "properties": {
+          "meta": {
+            "$ref": "#/components/schemas/DashboardIndicatorMetaDto"
+          },
+          "calls": {
+            "type": "number",
+            "description": "Total contacts: contact attempts by CALL or VIDEO_CALL in the period."
+          },
+          "callsByDay": {
+            "description": "Calls per day in America/Lima, every day of the period with 0 where there were none.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DashboardCallsByDayDto"
+            }
+          },
+          "avgCallsPerDay": {
+            "type": "number",
+            "description": "Calls divided by the number of days of the period."
+          },
+          "effectiveCalls": {
+            "type": "number",
+            "description": "Calls with outcome CONTACTED, including orientation calls."
+          },
+          "orientationCalls": {
+            "type": "number",
+            "description": "Subset of effectiveCalls made to a prospect referred to another institution."
+          },
+          "unansweredCalls": {
+            "type": "number",
+            "description": "Calls with outcome NO_ANSWER."
+          },
+          "otherFailedCalls": {
+            "type": "number",
+            "description": "Calls with outcome WRONG_NUMBER or REJECTED: calls = effectiveCalls + unansweredCalls + otherFailedCalls."
+          },
+          "effectiveMessages": {
+            "type": "number",
+            "description": "remindersSent + effectiveFollowUpMessages + orientationMessages."
+          },
+          "remindersSent": {
+            "type": "number",
+            "description": "Reminders with sent_at inside the period."
+          },
+          "effectiveFollowUpMessages": {
+            "type": "number",
+            "description": "WhatsApp attempts with outcome CONTACTED that are not orientation."
+          },
+          "orientationMessages": {
+            "type": "number",
+            "description": "WhatsApp attempts with outcome CONTACTED made to a prospect referred to another institution."
+          },
+          "ineffectiveMessages": {
+            "type": "number",
+            "description": "WhatsApp attempts with outcome other than CONTACTED (includes WhatsApp calls, which share the channel)."
+          }
+        },
+        "required": [
+          "meta",
+          "calls",
+          "callsByDay",
+          "avgCallsPerDay",
+          "effectiveCalls",
+          "orientationCalls",
+          "unansweredCalls",
+          "otherFailedCalls",
+          "effectiveMessages",
+          "remindersSent",
+          "effectiveFollowUpMessages",
+          "orientationMessages",
+          "ineffectiveMessages"
         ]
       },
       "DashboardAbandonmentResponseDto": {
