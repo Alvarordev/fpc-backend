@@ -7,6 +7,7 @@ import {
 } from './dto/dashboard-indicator-query.dto';
 import {
   DashboardAbandonmentResponseDto,
+  DashboardProgramStatusResponseDto,
   DashboardAdherenceResponseDto,
   DashboardCrossItemDto,
   DashboardDemographicsResponseDto,
@@ -484,6 +485,58 @@ export class DashboardIndicatorsService {
       other: metrics.other ?? 0,
       dropoutsInPeriod: metrics.dropoutsInPeriod ?? 0,
       reenrolledInPeriod: metrics.reenrolledInPeriod ?? 0,
+    };
+  }
+
+  /**
+   * Estado acumulado del programa al cierre del periodo: todos los pacientes
+   * enrolados desde el inicio, separados en activos (por fase de salud) y
+   * salidos (fallecidos y drop out). Ignora la población elegida.
+   */
+  async getProgramStatus(
+    query: DashboardIndicatorQueryDto,
+  ): Promise<DashboardProgramStatusResponseDto> {
+    const cumulative = { ...query, population: DashboardPopulation.ALL_ACTIVE };
+    const bounds = this.getBounds(cumulative);
+    const options = { includeInactive: true };
+    const [population, metricRows] = await Promise.all([
+      this.population(cumulative, bounds, options),
+      this.run<MetricRow>(bounds, (p) =>
+        this.programStatusQuery(p, cumulative),
+      ),
+    ]);
+    const m = this.toMetrics(metricRows);
+    const meta = this.meta(
+      cumulative,
+      bounds,
+      population,
+      'Estado del programa al cierre del periodo: pacientes enrolados desde el inicio del programa hasta el fin del periodo, activos o inactivos a esa fecha. La fase de salud es la vigente.',
+      {
+        total: 'Activos + fallecidos + drop out.',
+        active:
+          'Ultimo evento de actividad antes del cierre ACTIVE o REACTIVE (sin eventos = activo).',
+        activeByPhase:
+          'Activos al cierre por patient_details.health_phase vigente.',
+        deceased: 'Inactivos al cierre con motivo DECEASED.',
+        dropout:
+          'Inactivos al cierre por cualquier otro motivo: baja voluntaria, no localizable, transferido u otro.',
+      },
+      options,
+    );
+    meta.population =
+      'Todos los pacientes enrolados desde el inicio del programa hasta el fin del periodo, activos o inactivos a esa fecha.';
+    return {
+      meta,
+      total: m.total ?? 0,
+      active: m.active ?? 0,
+      activeByPhase: {
+        cancerDiagnosis: m.cancerDiagnosis ?? 0,
+        signsAndSymptoms: m.signsAndSymptoms ?? 0,
+        annualCheckup: m.annualCheckup ?? 0,
+        unknown: m.unknownPhase ?? 0,
+      },
+      deceased: m.deceased ?? 0,
+      dropout: m.dropout ?? 0,
     };
   }
 
@@ -1347,6 +1400,39 @@ export class DashboardIndicatorsService {
         FROM cohort
         WHERE status_at_close = 'INACTIVE'
       ), ${this.distributionTail(false)}
+    `;
+  }
+
+  private programStatusQuery(
+    p: SqlParams,
+    query: DashboardIndicatorQueryDto,
+  ): string {
+    const active = `status_at_close IN ${ACTIVE_STATUSES}`;
+    const phase = (value: string) =>
+      `COUNT(*) FILTER (WHERE ${active} AND details.health_phase = '${value}')::float`;
+    return `
+      WITH ${this.cohortCtes(p, query, { includeInactive: true })}
+      SELECT metric, value FROM (
+        SELECT
+          COUNT(*)::float AS total,
+          COUNT(*) FILTER (WHERE ${active})::float AS active,
+          ${phase('CANCER_DIAGNOSIS')} AS "cancerDiagnosis",
+          ${phase('SIGNS_AND_SYMPTOMS')} AS "signsAndSymptoms",
+          ${phase('ANNUAL_CHECKUP')} AS "annualCheckup",
+          COUNT(*) FILTER (WHERE ${active} AND details.health_phase IS NULL)::float AS "unknownPhase",
+          COUNT(*) FILTER (WHERE status_at_close = 'INACTIVE' AND reason_at_close = 'DECEASED')::float AS deceased,
+          COUNT(*) FILTER (WHERE status_at_close = 'INACTIVE' AND reason_at_close IS DISTINCT FROM 'DECEASED')::float AS dropout
+        FROM cohort
+        LEFT JOIN patient_details details ON details.patient_id = cohort.patient_id
+      ) counts
+      CROSS JOIN LATERAL (VALUES
+        ('total', total), ('active', active),
+        ('cancerDiagnosis', "cancerDiagnosis"),
+        ('signsAndSymptoms', "signsAndSymptoms"),
+        ('annualCheckup', "annualCheckup"),
+        ('unknownPhase', "unknownPhase"),
+        ('deceased', deceased), ('dropout', dropout)
+      ) metrics(metric, value)
     `;
   }
 

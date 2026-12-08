@@ -1616,6 +1616,191 @@
         ]
       }
     },
+    "/dashboard/indicators/program-status": {
+      "get": {
+        "operationId": "DashboardController_getProgramStatus",
+        "parameters": [
+          {
+            "name": "period",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": "month",
+              "type": "string",
+              "enum": [
+                "month",
+                "year"
+              ]
+            }
+          },
+          {
+            "name": "year",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 2000,
+              "maximum": 2100,
+              "example": 2026,
+              "type": "number"
+            }
+          },
+          {
+            "name": "month",
+            "required": false,
+            "in": "query",
+            "description": "Required with period=month and year. Month is one-based.",
+            "schema": {
+              "minimum": 1,
+              "maximum": 12,
+              "example": 8,
+              "type": "number"
+            }
+          },
+          {
+            "name": "from",
+            "required": false,
+            "in": "query",
+            "description": "Inclusive Lima calendar date. Use with to as an alternative to period/year/month.",
+            "schema": {
+              "example": "2026-01-01",
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "required": false,
+            "in": "query",
+            "description": "Exclusive Lima calendar date. Use with from.",
+            "schema": {
+              "example": "2026-02-01",
+              "type": "string"
+            }
+          },
+          {
+            "name": "timezone",
+            "required": false,
+            "in": "query",
+            "description": "Only America/Lima is supported.",
+            "schema": {
+              "default": "America/Lima",
+              "example": "America/Lima",
+              "type": "string",
+              "enum": [
+                "America/Lima"
+              ]
+            }
+          },
+          {
+            "name": "population",
+            "required": false,
+            "in": "query",
+            "description": "all_active: patients enrolled before the period end whose last activity event at that moment is ACTIVE/REACTIVE. active_in_period: those of all_active with an enrollment, completed follow-up or psycho-oncology session in the period. enrolled_in_period: first enrollment inside the period, whatever their status.",
+            "schema": {
+              "default": "all_active",
+              "type": "string",
+              "enum": [
+                "all_active",
+                "active_in_period",
+                "enrolled_in_period"
+              ]
+            }
+          },
+          {
+            "name": "department",
+            "required": false,
+            "in": "query",
+            "description": "Residence department of the primary address (catalog value, case and spaces ignored).",
+            "schema": {
+              "maxLength": 80,
+              "pattern": "^[A-Za-zÑñ _-]+$",
+              "example": "LIMA",
+              "type": "string"
+            }
+          },
+          {
+            "name": "healthCenterId",
+            "required": false,
+            "in": "query",
+            "description": "Primary health center of the patient.",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "agentId",
+            "required": false,
+            "in": "query",
+            "description": "Patients with at least one follow-up handled by this agent.",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "healthPhase",
+            "required": false,
+            "in": "query",
+            "description": "Current health phase of the patient.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "CANCER_DIAGNOSIS",
+                "ANNUAL_CHECKUP",
+                "SIGNS_AND_SYMPTOMS"
+              ]
+            }
+          },
+          {
+            "name": "healthSubcategory",
+            "required": false,
+            "in": "query",
+            "description": "Current health subcategory of the patient.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "SIGNS_AND_SYMPTOMS_PATIENT",
+                "ACTIVE_TREATMENT",
+                "UNDER_CONTROLS",
+                "TREATMENT_ABANDONED",
+                "PALLIATIVE_NO_ACTIVE_TREATMENT",
+                "CANCER_RULED_OUT"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DashboardProgramStatusResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The indicator period or timezone is invalid"
+          },
+          "401": {
+            "description": "JWT missing, invalid, or expired"
+          },
+          "403": {
+            "description": "Administrator or foundation role required"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Get the cumulative program status at the period end (total, active by phase, deceased, dropout)",
+        "tags": [
+          "dashboard"
+        ]
+      }
+    },
     "/dashboard/indicators/abandonment": {
       "get": {
         "operationId": "DashboardController_getAbandonment",
@@ -13871,6 +14056,68 @@
           "treatmentAbandonmentReasons",
           "interruptedAdverseReaction",
           "palliativeNoActiveTreatment"
+        ]
+      },
+      "DashboardActiveByPhaseDto": {
+        "type": "object",
+        "properties": {
+          "cancerDiagnosis": {
+            "type": "number",
+            "description": "Active patients in phase CANCER_DIAGNOSIS."
+          },
+          "signsAndSymptoms": {
+            "type": "number",
+            "description": "Active patients in phase SIGNS_AND_SYMPTOMS."
+          },
+          "annualCheckup": {
+            "type": "number",
+            "description": "Active patients in phase ANNUAL_CHECKUP."
+          },
+          "unknown": {
+            "type": "number",
+            "description": "Active patients without a health phase."
+          }
+        },
+        "required": [
+          "cancerDiagnosis",
+          "signsAndSymptoms",
+          "annualCheckup",
+          "unknown"
+        ]
+      },
+      "DashboardProgramStatusResponseDto": {
+        "type": "object",
+        "properties": {
+          "meta": {
+            "$ref": "#/components/schemas/DashboardIndicatorMetaDto"
+          },
+          "total": {
+            "type": "number",
+            "description": "Patients enrolled since the program start until the period end: active + deceased + dropout."
+          },
+          "active": {
+            "type": "number",
+            "description": "Patients active or reactivated at the period end."
+          },
+          "activeByPhase": {
+            "$ref": "#/components/schemas/DashboardActiveByPhaseDto"
+          },
+          "deceased": {
+            "type": "number",
+            "description": "Inactive at the period end with reason DECEASED."
+          },
+          "dropout": {
+            "type": "number",
+            "description": "Inactive at the period end for any reason other than DECEASED (voluntary, unlocatable, transferred out, other)."
+          }
+        },
+        "required": [
+          "meta",
+          "total",
+          "active",
+          "activeByPhase",
+          "deceased",
+          "dropout"
         ]
       },
       "DashboardAbandonmentResponseDto": {
