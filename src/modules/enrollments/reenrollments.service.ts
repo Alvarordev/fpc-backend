@@ -4,6 +4,10 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import {
+  DECEASED_NO_REENROLLMENT,
+  isDeceased,
+} from '../../database/entities/deactivation-reason.enum';
 import { DataSource } from 'typeorm';
 import { FollowUp } from '../../database/entities/follow-up.entity';
 import {
@@ -92,6 +96,8 @@ export class ReenrollmentsService {
         throw new ConflictException(
           'El paciente ya está activo; no hace falta reenrolarlo.',
         );
+      if (isDeceased(patient))
+        throw new ConflictException(DECEASED_NO_REENROLLMENT);
 
       const [reason, entrySource, entrySubSource] = await Promise.all([
         this.catalogValues.resolve('reenrollment_reason', input.reason, {

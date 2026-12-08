@@ -9,3 +9,17 @@ export enum DeactivationReason {
   TRANSFERRED_OUT = 'TRANSFERRED_OUT',
   OTHER = 'OTHER',
 }
+
+/** Un paciente fallecido no vuelve al programa: no se le puede reenrolar. */
+export function isDeceased(patient: {
+  deactivationReason: DeactivationReason | null;
+  deceasedAt: string | null;
+}) {
+  return (
+    patient.deactivationReason === DeactivationReason.DECEASED ||
+    Boolean(patient.deceasedAt)
+  );
+}
+
+export const DECEASED_NO_REENROLLMENT =
+  'El paciente falleció; no se puede reenrolar.';

@@ -22,6 +22,10 @@ import { FollowUp } from '../../database/entities/follow-up.entity';
 import { FollowUpAttempt } from '../../database/entities/follow-up-attempt.entity';
 import { Reminder } from '../../database/entities/reminder.entity';
 import { Patient } from '../../database/entities/patient.entity';
+import {
+  DECEASED_NO_REENROLLMENT,
+  isDeceased,
+} from '../../database/entities/deactivation-reason.enum';
 import { CompanionPatient } from '../../database/entities/companion-patient.entity';
 import { UserRole } from '../../database/entities/user-role.enum';
 import { CreateFollowUpDto } from './dto/create-follow-up.dto';
@@ -151,15 +155,26 @@ export class FollowUpsService {
     );
     if (
       input.purpose === FollowUpPurpose.REENROLLMENT &&
-      !options.isHistorical &&
-      !(await (manager?.getRepository(Patient) ?? this.patients).existsBy({
-        id: input.subjectPatientId,
-        activityStatus: PatientActivityStatus.INACTIVE,
-      }))
-    )
-      throw new BadRequestException(
-        'Solo se puede reenrolar a un paciente inactivo.',
-      );
+      !options.isHistorical
+    ) {
+      const subject = await (
+        manager?.getRepository(Patient) ?? this.patients
+      ).findOne({
+        where: { id: input.subjectPatientId },
+        select: {
+          id: true,
+          activityStatus: true,
+          deactivationReason: true,
+          deceasedAt: true,
+        },
+      });
+      if (subject?.activityStatus !== PatientActivityStatus.INACTIVE)
+        throw new BadRequestException(
+          'Solo se puede reenrolar a un paciente inactivo.',
+        );
+      if (isDeceased(subject))
+        throw new BadRequestException(DECEASED_NO_REENROLLMENT);
+    }
     const agents = manager?.getRepository(Agent) ?? this.agents;
     const followUps = manager?.getRepository(FollowUp) ?? this.followUps;
     const agentId = await this.resolveAgentId(

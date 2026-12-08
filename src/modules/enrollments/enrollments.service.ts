@@ -1,4 +1,8 @@
 import { patientDniConflict } from '../patients/patient-dni-conflict';
+import {
+  DECEASED_NO_REENROLLMENT,
+  isDeceased,
+} from '../../database/entities/deactivation-reason.enum';
 import { TalkInterestsService } from '../talk-interests/talk-interests.service';
 import { Companion } from '../../database/entities/companion.entity';
 import { AuditContextKind } from '../../shared/audit/audit-context';
@@ -712,6 +716,11 @@ export class EnrollmentsService {
    * (ReenrollmentsService); ruled-out patients get regular follow-ups.
    */
   private rejectEnrolledPatient(patient: Patient): never {
+    if (isDeceased(patient))
+      throw new ConflictException({
+        code: 'PATIENT_DECEASED',
+        message: DECEASED_NO_REENROLLMENT,
+      });
     throw new ConflictException(
       patient.activityStatus === PatientActivityStatus.INACTIVE
         ? {
