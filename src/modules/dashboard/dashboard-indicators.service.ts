@@ -15,6 +15,7 @@ import {
   DashboardIndicatorDistributionDto,
   DashboardIndicatorMetaDto,
   DashboardManagementResponseDto,
+  DashboardMonitoringResponseDto,
   DashboardProductivityResponseDto,
   DashboardSatisfactionResponseDto,
   DashboardSurveySummaryDto,
@@ -60,6 +61,11 @@ interface PopulationRow {
 interface MetricRow {
   metric: string;
   value: string | number | null;
+}
+
+interface CallsByDayRow {
+  date: string;
+  count: string | number;
 }
 
 interface SurveyRow {
@@ -540,6 +546,83 @@ export class DashboardIndicatorsService {
     };
   }
 
+  /**
+   * Monitoreo del call center: llamadas y mensajes del periodo, a partir de
+   * los intentos de contacto (follow_up_attempts) y los recordatorios
+   * enviados. No usa la cohorte: incluye prospectos y ignora la población.
+   */
+  async getMonitoring(
+    query: DashboardIndicatorQueryDto,
+  ): Promise<DashboardMonitoringResponseDto> {
+    const scoped = { ...query, population: DashboardPopulation.ALL_ACTIVE };
+    const bounds = this.getBounds(scoped);
+    const [metricRows, dayRows] = await Promise.all([
+      this.run<MetricRow>(bounds, (p) => this.monitoringQuery(p, scoped)),
+      this.run<CallsByDayRow>(bounds, (p) => this.callsByDayQuery(p, scoped)),
+    ]);
+    const m = this.toMetrics(metricRows);
+    const days = this.daysBetween(bounds.fromDate, bounds.toDate);
+    const calls = m.calls ?? 0;
+    const effectiveCalls = m.effectiveCalls ?? 0;
+    const unansweredCalls = m.unansweredCalls ?? 0;
+    const remindersSent = m.remindersSent ?? 0;
+    const effectiveFollowUpMessages = m.effectiveFollowUpMessages ?? 0;
+    const orientationMessages = m.orientationMessages ?? 0;
+    const meta = this.meta(
+      scoped,
+      bounds,
+      { populationCount: m.contactedPatients ?? 0, enrolledBeforePeriod: 0 },
+      'Monitoreo del call center: intentos de contacto (llamadas y WhatsApp) y recordatorios enviados con fecha dentro del periodo.',
+      {
+        calls:
+          'Contactos totales: llamadas y videollamadas registradas como intentos de seguimiento en el periodo.',
+        callsByDay:
+          'Llamadas por día (hora de Lima), incluidos los días sin llamadas.',
+        avgCallsPerDay:
+          'Contactos totales entre el número de días del periodo.',
+        effectiveCalls:
+          'Llamadas en las que se contactó a la persona. Incluye las llamadas de orientación.',
+        orientationCalls:
+          'Llamadas efectivas a prospectos (aún no inscritos) cuyo seguimiento terminó en una derivación a FISSAL, SUSALUD u otra institución.',
+        unansweredCalls:
+          'Llamadas en las que no contestaron. No incluye WhatsApp.',
+        otherFailedCalls:
+          'Llamadas a un número equivocado o rechazadas. Contactos totales = efectivas + no respondidas + otras sin éxito.',
+        effectiveMessages:
+          'Recordatorios enviados + seguimientos efectivos por WhatsApp + mensajes de orientación.',
+        remindersSent:
+          'Recordatorios enviados en el periodo, por correo o marcados como enviados a mano.',
+        effectiveFollowUpMessages:
+          'Seguimientos por WhatsApp en los que se contactó a la persona, sin contar los de orientación.',
+        orientationMessages:
+          'Seguimientos por WhatsApp con contacto a prospectos derivados a FISSAL, SUSALUD u otra institución.',
+        ineffectiveMessages:
+          'Seguimientos por WhatsApp sin contacto: mensajes sin respuesta y llamadas de WhatsApp no contestadas (se registran en el mismo canal).',
+      },
+    );
+    meta.population =
+      'Intentos de contacto y recordatorios con fecha en el periodo; incluye prospectos.';
+    return {
+      meta,
+      calls,
+      callsByDay: dayRows.map((row) => ({
+        date: row.date,
+        count: Number(row.count),
+      })),
+      avgCallsPerDay: days > 0 ? Number((calls / days).toFixed(2)) : 0,
+      effectiveCalls,
+      orientationCalls: m.orientationCalls ?? 0,
+      unansweredCalls,
+      otherFailedCalls: m.otherFailedCalls ?? 0,
+      effectiveMessages:
+        remindersSent + effectiveFollowUpMessages + orientationMessages,
+      remindersSent,
+      effectiveFollowUpMessages,
+      orientationMessages,
+      ineffectiveMessages: m.ineffectiveMessages ?? 0,
+    };
+  }
+
   async getSatisfaction(
     query: DashboardIndicatorQueryDto,
   ): Promise<DashboardSatisfactionResponseDto> {
@@ -767,6 +850,7 @@ export class DashboardIndicatorsService {
   private filterPredicate(
     p: SqlParams,
     query: DashboardIndicatorQueryDto,
+    options: { skipAgent?: boolean } = {},
   ): string {
     const parts: string[] = [];
     const department = query.department
@@ -785,7 +869,7 @@ export class DashboardIndicatorsService {
       parts.push(
         `details.primary_health_center_id = ${p.add(query.healthCenterId, 'uuid')}`,
       );
-    if (query.agentId)
+    if (query.agentId && !options.skipAgent)
       parts.push(`EXISTS (
         SELECT 1 FROM follow_ups agent_follow_up
         WHERE agent_follow_up.subject_patient_id = patient.id
@@ -1433,6 +1517,131 @@ export class DashboardIndicatorsService {
         ('unknownPhase', "unknownPhase"),
         ('deceased', deceased), ('dropout', dropout)
       ) metrics(metric, value)
+    `;
+  }
+
+  private daysBetween(fromDate: string, toDate: string): number {
+    return Math.round(
+      (Date.parse(`${toDate}T00:00:00Z`) -
+        Date.parse(`${fromDate}T00:00:00Z`)) /
+        86_400_000,
+    );
+  }
+
+  /**
+   * CTE `attempts` (calls and WhatsApp attempts of the period, with the
+   * filters of D3). The agent filter applies to the follow-up, not to the
+   * generic patient EXISTS. `is_orientation`: prospect (UNENROLLED) whose
+   * follow-up has a social referral.
+   */
+  private monitoringAttemptsCte(
+    p: SqlParams,
+    query: DashboardIndicatorQueryDto,
+  ): string {
+    const agent = query.agentId
+      ? `AND follow_up.agent_id = ${p.add(query.agentId, 'uuid')}`
+      : '';
+    return `
+      attempts AS (
+        SELECT
+          attempt.patient_id,
+          attempt.channel,
+          attempt.outcome,
+          attempt.occurred_at,
+          (
+            patient.status = 'UNENROLLED'
+            AND EXISTS (
+              SELECT 1 FROM patient_social_referrals referral
+              WHERE referral.follow_up_id = attempt.follow_up_id
+            )
+          ) AS is_orientation
+        FROM follow_up_attempts attempt
+        JOIN follow_ups follow_up ON follow_up.id = attempt.follow_up_id
+        JOIN patients patient ON patient.id = attempt.patient_id
+        LEFT JOIN patient_details details ON details.patient_id = patient.id
+        WHERE attempt.occurred_at >= ${p.from}
+          AND attempt.occurred_at < ${p.to}
+          AND attempt.channel IN ('CALL', 'VIDEO_CALL', 'WHATSAPP')
+          AND patient.role = 'PATIENT'
+          ${agent}
+          ${this.filterPredicate(p, query, { skipAgent: true })}
+      )
+    `;
+  }
+
+  private monitoringQuery(
+    p: SqlParams,
+    query: DashboardIndicatorQueryDto,
+  ): string {
+    const call = `channel IN ('CALL', 'VIDEO_CALL')`;
+    const message = `channel = 'WHATSAPP'`;
+    const reminderAgent = query.agentId
+      ? `AND reminder.assigned_agent_id = ${p.add(query.agentId, 'uuid')}`
+      : '';
+    return `
+      WITH ${this.monitoringAttemptsCte(p, query)},
+      reminders_sent AS (
+        SELECT COUNT(*)::float AS total
+        FROM reminders reminder
+        JOIN patients patient ON patient.id = reminder.subject_patient_id
+        LEFT JOIN patient_details details ON details.patient_id = patient.id
+        WHERE reminder.sent_at >= ${p.from}
+          AND reminder.sent_at < ${p.to}
+          AND patient.role = 'PATIENT'
+          ${reminderAgent}
+          ${this.filterPredicate(p, query, { skipAgent: true })}
+      )
+      SELECT metric, value FROM (
+        SELECT
+          COUNT(*) FILTER (WHERE ${call})::float AS calls,
+          COUNT(*) FILTER (WHERE ${call} AND outcome = 'CONTACTED')::float AS "effectiveCalls",
+          COUNT(*) FILTER (WHERE ${call} AND outcome = 'CONTACTED' AND is_orientation)::float AS "orientationCalls",
+          COUNT(*) FILTER (WHERE ${call} AND outcome = 'NO_ANSWER')::float AS "unansweredCalls",
+          COUNT(*) FILTER (WHERE ${call} AND outcome IN ('WRONG_NUMBER', 'REJECTED'))::float AS "otherFailedCalls",
+          COUNT(*) FILTER (WHERE ${message} AND outcome = 'CONTACTED' AND NOT is_orientation)::float AS "effectiveFollowUpMessages",
+          COUNT(*) FILTER (WHERE ${message} AND outcome = 'CONTACTED' AND is_orientation)::float AS "orientationMessages",
+          COUNT(*) FILTER (WHERE ${message} AND outcome <> 'CONTACTED')::float AS "ineffectiveMessages",
+          COUNT(DISTINCT patient_id)::float AS "contactedPatients",
+          (SELECT total FROM reminders_sent) AS "remindersSent"
+        FROM attempts
+      ) counts
+      CROSS JOIN LATERAL (VALUES
+        ('calls', calls),
+        ('effectiveCalls', "effectiveCalls"),
+        ('orientationCalls', "orientationCalls"),
+        ('unansweredCalls', "unansweredCalls"),
+        ('otherFailedCalls', "otherFailedCalls"),
+        ('effectiveFollowUpMessages', "effectiveFollowUpMessages"),
+        ('orientationMessages', "orientationMessages"),
+        ('ineffectiveMessages', "ineffectiveMessages"),
+        ('contactedPatients', "contactedPatients"),
+        ('remindersSent', "remindersSent")
+      ) metrics(metric, value)
+    `;
+  }
+
+  private callsByDayQuery(
+    p: SqlParams,
+    query: DashboardIndicatorQueryDto,
+  ): string {
+    return `
+      WITH ${this.monitoringAttemptsCte(p, query)},
+      per_day AS (
+        SELECT ${limaDate('occurred_at')} AS day, COUNT(*)::int AS count
+        FROM attempts
+        WHERE channel IN ('CALL', 'VIDEO_CALL')
+        GROUP BY 1
+      )
+      SELECT
+        TO_CHAR(series.day, 'YYYY-MM-DD') AS date,
+        COALESCE(per_day.count, 0)::int AS count
+      FROM generate_series(
+        ${p.fromDate},
+        ${p.toDate} - 1,
+        INTERVAL '1 day'
+      ) AS series(day)
+      LEFT JOIN per_day ON per_day.day = series.day::date
+      ORDER BY series.day
     `;
   }
 

@@ -19,6 +19,7 @@ import {
   DashboardDemographicsResponseDto,
   DashboardEpidemiologyResponseDto,
   DashboardManagementResponseDto,
+  DashboardMonitoringResponseDto,
   DashboardProductivityResponseDto,
   DashboardProgramStatusResponseDto,
   DashboardSatisfactionResponseDto,
@@ -117,6 +118,25 @@ export class DashboardController {
     @Query() query: DashboardIndicatorQueryDto,
   ): Promise<DashboardProgramStatusResponseDto> {
     return this.indicators.getProgramStatus(query);
+  }
+
+  @Get('indicators/monitoring')
+  @Roles(UserRole.ADMIN, UserRole.FOUNDATION)
+  @ApiOperation({
+    summary:
+      'Get call center monitoring indicators (calls, calls per day, effective and ineffective messages)',
+  })
+  @ApiOkResponse({ type: DashboardMonitoringResponseDto })
+  @ApiBadRequestResponse({
+    description: 'The indicator period or timezone is invalid',
+  })
+  @ApiForbiddenResponse({
+    description: 'Administrator or foundation role required',
+  })
+  getMonitoring(
+    @Query() query: DashboardIndicatorQueryDto,
+  ): Promise<DashboardMonitoringResponseDto> {
+    return this.indicators.getMonitoring(query);
   }
 
   @Get('indicators/abandonment')
