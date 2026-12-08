@@ -13100,6 +13100,11 @@
             "format": "uuid",
             "description": "Required when followUpId is omitted; a follow-up is created"
           },
+          "patientContext": {
+            "type": "string",
+            "maxLength": 2000,
+            "description": "What the incident means for the reporting patient. Internal only: never included in the email sent to the hospital's patients."
+          },
           "severity": {
             "enum": [
               "HIGH",
@@ -13503,6 +13508,11 @@
           "reportedByEmail": {
             "type": "string",
             "nullable": true
+          },
+          "patientContext": {
+            "type": "string",
+            "nullable": true,
+            "description": "What the incident means for this patient. Internal only: not sent to the hospital patients."
           }
         },
         "required": [
@@ -13513,7 +13523,8 @@
           "followUpId",
           "reportedAt",
           "reportedByUserId",
-          "reportedByEmail"
+          "reportedByEmail",
+          "patientContext"
         ]
       },
       "LinkAlertReportDto": {
@@ -13528,6 +13539,11 @@
             "type": "string",
             "format": "uuid",
             "description": "Required when followUpId is omitted; a follow-up is created"
+          },
+          "patientContext": {
+            "type": "string",
+            "maxLength": 2000,
+            "description": "What the incident means for the reporting patient. Internal only: never included in the email sent to the hospital's patients."
           },
           "interlocutorId": {
             "type": "string",

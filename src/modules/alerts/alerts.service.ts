@@ -147,6 +147,7 @@ export class AlertsService {
           patientId: followUp.subjectPatientId,
           followUpId: followUp.id,
           reportedByUserId: user.id,
+          patientContext: input.patientContext?.trim() || null,
         }),
       );
       await this.events.record(
@@ -179,7 +180,7 @@ export class AlertsService {
       return saved;
     });
     const created = await this.findOne(alert.id, user);
-    void this.notifyFoundation(created);
+    void this.notifyFoundation(created, input.patientContext?.trim() || null);
     return created;
   }
 
@@ -407,6 +408,7 @@ export class AlertsService {
           patientId: followUp.subjectPatientId,
           followUpId: followUp.id,
           reportedByUserId: user.id,
+          patientContext: input.patientContext?.trim() || null,
         }),
       );
       const patient = await manager
@@ -546,13 +548,13 @@ export class AlertsService {
     );
   }
 
-  private async notifyFoundation(alert: Alert) {
+  private async notifyFoundation(alert: Alert, patientContext: string | null) {
     try {
       const recipients = await this.users.find({
         where: { role: UserRole.FOUNDATION, isActive: true },
         select: { id: true, email: true },
       });
-      const message = foundationAlertMessage(alert);
+      const message = foundationAlertMessage(alert, patientContext);
       for (const recipient of recipients)
         await this.email.send({
           to: recipient.email,

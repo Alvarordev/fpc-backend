@@ -166,7 +166,9 @@ export class AlertsController {
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiOkResponse({ type: AlertResponseDto })
   @ApiBadRequestResponse({ description: 'resolutionNotes is required' })
-  @ApiForbiddenResponse({ description: 'Esta acción la puede hacer solo la fundación.' })
+  @ApiForbiddenResponse({
+    description: 'Esta acción la puede hacer solo la fundación.',
+  })
   @ApiConflictResponse({ description: 'La alerta ya está resuelta.' })
   @ApiNotFoundResponse({ description: 'No se encontró la alerta.' })
   resolve(
@@ -275,7 +277,9 @@ export class AlertsController {
   @ApiOperation({ summary: 'Delete an alert' })
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiNoContentResponse()
-  @ApiForbiddenResponse({ description: 'Esta acción la puede hacer solo un administrador.' })
+  @ApiForbiddenResponse({
+    description: 'Esta acción la puede hacer solo un administrador.',
+  })
   @ApiNotFoundResponse({ description: 'No se encontró la alerta.' })
   remove(@Param('id') id: string, @CurrentUser() user: User) {
     return this.service.remove(id, user);
@@ -400,6 +404,7 @@ export class AlertsController {
       reportedAt: report.reportedAt,
       reportedByUserId: report.reportedByUserId,
       reportedByEmail: report.reportedByUser?.email ?? null,
+      patientContext: report.patientContext,
     };
   }
 }

@@ -18,7 +18,10 @@ export function alertResolverName(alert: Alert): string | null {
   return alert.resolvedByUser?.email ?? null;
 }
 
-export function foundationAlertMessage(alert: Alert) {
+export function foundationAlertMessage(
+  alert: Alert,
+  patientContext?: string | null,
+) {
   const category = alert.categoryItem?.label ?? alert.category;
   return {
     subject: `Nueva alerta ${alert.ticketNumber ?? ''}: ${alert.title}`.trim(),
@@ -32,6 +35,7 @@ export function foundationAlertMessage(alert: Alert) {
       `Reportada por: ${alert.createdBy?.fullName ?? '-'}`,
       '',
       alert.description,
+      ...(patientContext ? [`Contexto del paciente: ${patientContext}`] : []),
       '',
       SIGNATURE,
     ].join('\n'),
