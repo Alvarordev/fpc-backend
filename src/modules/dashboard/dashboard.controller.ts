@@ -20,6 +20,7 @@ import {
   DashboardEpidemiologyResponseDto,
   DashboardManagementResponseDto,
   DashboardProductivityResponseDto,
+  DashboardProgramStatusResponseDto,
   DashboardSatisfactionResponseDto,
 } from './dto/dashboard-indicator-response.dto';
 import { DashboardIndicatorsService } from './dashboard-indicators.service';
@@ -97,6 +98,25 @@ export class DashboardController {
     @Query() query: DashboardIndicatorQueryDto,
   ): Promise<DashboardAdherenceResponseDto> {
     return this.indicators.getAdherence(query);
+  }
+
+  @Get('indicators/program-status')
+  @Roles(UserRole.ADMIN, UserRole.FOUNDATION)
+  @ApiOperation({
+    summary:
+      'Get the cumulative program status at the period end (total, active by phase, deceased, dropout)',
+  })
+  @ApiOkResponse({ type: DashboardProgramStatusResponseDto })
+  @ApiBadRequestResponse({
+    description: 'The indicator period or timezone is invalid',
+  })
+  @ApiForbiddenResponse({
+    description: 'Administrator or foundation role required',
+  })
+  getProgramStatus(
+    @Query() query: DashboardIndicatorQueryDto,
+  ): Promise<DashboardProgramStatusResponseDto> {
+    return this.indicators.getProgramStatus(query);
   }
 
   @Get('indicators/abandonment')

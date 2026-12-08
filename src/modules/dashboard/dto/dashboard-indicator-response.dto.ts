@@ -348,3 +348,47 @@ export class DashboardSatisfactionResponseDto {
   @ApiProperty({ type: DashboardSurveySummaryDto })
   psychooncology!: DashboardSurveySummaryDto;
 }
+
+export class DashboardActiveByPhaseDto {
+  @ApiProperty({ description: 'Active patients in phase CANCER_DIAGNOSIS.' })
+  cancerDiagnosis!: number;
+
+  @ApiProperty({ description: 'Active patients in phase SIGNS_AND_SYMPTOMS.' })
+  signsAndSymptoms!: number;
+
+  @ApiProperty({ description: 'Active patients in phase ANNUAL_CHECKUP.' })
+  annualCheckup!: number;
+
+  @ApiProperty({ description: 'Active patients without a health phase.' })
+  unknown!: number;
+}
+
+export class DashboardProgramStatusResponseDto {
+  @ApiProperty({ type: DashboardIndicatorMetaDto })
+  meta!: DashboardIndicatorMetaDto;
+
+  @ApiProperty({
+    description:
+      'Patients enrolled since the program start until the period end: active + deceased + dropout.',
+  })
+  total!: number;
+
+  @ApiProperty({
+    description: 'Patients active or reactivated at the period end.',
+  })
+  active!: number;
+
+  @ApiProperty({ type: DashboardActiveByPhaseDto })
+  activeByPhase!: DashboardActiveByPhaseDto;
+
+  @ApiProperty({
+    description: 'Inactive at the period end with reason DECEASED.',
+  })
+  deceased!: number;
+
+  @ApiProperty({
+    description:
+      'Inactive at the period end for any reason other than DECEASED (voluntary, unlocatable, transferred out, other).',
+  })
+  dropout!: number;
+}
