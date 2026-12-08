@@ -23,14 +23,14 @@ export class MedicalConsultationsByDiagnosis1785800000000 implements MigrationIn
     // varios no se puede saber y quedan sin diagnóstico.
     await queryRunner.query(
       `UPDATE "patient_medical_appointments" a
-          SET "diagnosis_id" = single."id"
+          SET "diagnosis_id" = single_dx."id"
          FROM (
            SELECT (array_agg("id"))[1] AS "id", "patient_id"
              FROM "patient_diagnoses"
             GROUP BY "patient_id"
            HAVING count(*) = 1
-         ) single
-        WHERE single."patient_id" = a."patient_id"`,
+         ) single_dx
+        WHERE single_dx."patient_id" = a."patient_id"`,
     );
     await queryRunner.query(
       `DROP INDEX "UQ_patient_medical_appointments_current"`,
