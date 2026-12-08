@@ -57,7 +57,12 @@ export class PatientDiagnosis {
   specificDiagnosis!: string | null;
   @Column({ name: 'diagnosis_other', type: 'text', nullable: true })
   diagnosisOther!: string | null;
-  @Column({ name: 'cancer_stage', type: 'varchar', length: 100, nullable: true })
+  @Column({
+    name: 'cancer_stage',
+    type: 'varchar',
+    length: 100,
+    nullable: true,
+  })
   cancerStage!: string | null;
   @Column({ name: 'diagnosis_date', type: 'date', nullable: true })
   diagnosisDate!: string | null;
@@ -106,6 +111,15 @@ export class PatientDiagnosis {
   hasMedicalReport!: boolean;
   @Column({ name: 'is_sepa_active_referral', type: 'boolean', nullable: true })
   isSepaActiveReferral!: boolean | null;
+  /** Si el paciente asiste a sus consultas médicas por este diagnóstico. */
+  @Column({ name: 'attending_consultations', type: 'boolean', nullable: true })
+  attendingConsultations!: boolean | null;
+  @Column({
+    name: 'not_attending_consultations_note',
+    type: 'text',
+    nullable: true,
+  })
+  notAttendingConsultationsNote!: string | null;
   @Column({ name: 'is_current', type: 'boolean' }) isCurrent!: boolean;
   @Column({ name: 'change_reason', type: 'text', nullable: true })
   changeReason!: string | null;

@@ -4,7 +4,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { IsNull, Repository } from 'typeorm';
 import { Agent } from '../../../../database/entities/agent.entity';
 import { MedicalAppointmentStatus } from '../../../../database/entities/medical-appointment-status.enum';
 import { PatientMedicalAppointment } from '../../../../database/entities/patient-medical-appointment.entity';
@@ -72,6 +72,7 @@ export class MedicalAppointmentsService {
       {
         patientId: input.patientId,
         specialty: specialty.code,
+        diagnosisId: IsNull(),
         isCurrent: true,
       },
       {
@@ -105,10 +106,12 @@ export class MedicalAppointmentsService {
       {
         patientId: existing.patientId,
         specialty: existing.specialty,
+        diagnosisId: existing.diagnosisId ?? IsNull(),
         isCurrent: true,
       },
       normalizeReferralFields({
         patientId: existing.patientId,
+        diagnosisId: existing.diagnosisId,
         followUpId: existing.followUpId,
         specialty: existing.specialty,
         healthCenterId:

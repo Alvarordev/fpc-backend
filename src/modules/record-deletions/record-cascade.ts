@@ -146,6 +146,33 @@ export async function deleteDiagnoses(
     diagnosisIds,
   );
   await detachDocuments(manager, { diagnosisIds });
+  // Sus citas quedan sin diagnóstico. La vigente es única por diagnóstico y
+  // especialidad: antes de desvincularlas, por cada especialidad queda vigente
+  // solo una (la que ya no tenía diagnóstico, o si no la más reciente).
+  await manager.query(
+    `WITH ranked AS (
+       SELECT id, diagnosis_id,
+              row_number() OVER (
+                PARTITION BY patient_id, specialty
+                ORDER BY (diagnosis_id IS NULL) DESC, created_at DESC
+              ) AS rn
+         FROM patient_medical_appointments
+        WHERE is_current
+          AND (diagnosis_id = ANY($1) OR diagnosis_id IS NULL)
+          AND patient_id IN (SELECT patient_id FROM patient_diagnoses WHERE id = ANY($1))
+     )
+     UPDATE patient_medical_appointments a SET is_current = false
+       FROM ranked
+      WHERE ranked.id = a.id AND ranked.rn > 1 AND ranked.diagnosis_id = ANY($1)`,
+    [diagnosisIds],
+  );
+  await nullifyWhereIn(
+    manager,
+    PatientMedicalAppointment,
+    'diagnosisId',
+    'diagnosis_id',
+    diagnosisIds,
+  );
   await deleteWhereIn(manager, PatientDiagnosis, 'id', diagnosisIds);
 }
 
@@ -346,7 +373,11 @@ async function deleteSocialReferralsOf(
 export type VersionGroups = {
   insurancePatients: string[];
   treatmentSeries: string[];
-  appointments: { patientId: string; specialty: string }[];
+  appointments: {
+    patientId: string;
+    specialty: string;
+    diagnosisId: string | null;
+  }[];
 };
 
 async function currentVersionsOwnedBy(
@@ -364,7 +395,7 @@ async function currentVersionsOwnedBy(
     }),
     manager.find(PatientMedicalAppointment, {
       where: { followUpId, isCurrent: true },
-      select: { patientId: true, specialty: true },
+      select: { patientId: true, specialty: true, diagnosisId: true },
     }),
   ]);
   return {
@@ -373,6 +404,7 @@ async function currentVersionsOwnedBy(
     appointments: appointments.map((item) => ({
       patientId: item.patientId,
       specialty: item.specialty,
+      diagnosisId: item.diagnosisId,
     })),
   };
 }
@@ -400,15 +432,17 @@ export async function restorePreviousVersions(
                            WHERE series_id = $1 AND is_current)`,
       [seriesId],
     );
-  for (const { patientId, specialty } of groups.appointments)
+  for (const { patientId, specialty, diagnosisId } of groups.appointments)
     await manager.query(
       `UPDATE patient_medical_appointments SET is_current = true
         WHERE id = (SELECT id FROM patient_medical_appointments
                      WHERE patient_id = $1 AND specialty = $2
+                       AND diagnosis_id IS NOT DISTINCT FROM $3
                      ORDER BY created_at DESC LIMIT 1)
           AND NOT EXISTS (SELECT 1 FROM patient_medical_appointments
-                           WHERE patient_id = $1 AND specialty = $2 AND is_current)`,
-      [patientId, specialty],
+                           WHERE patient_id = $1 AND specialty = $2
+                             AND diagnosis_id IS NOT DISTINCT FROM $3 AND is_current)`,
+      [patientId, specialty, diagnosisId],
     );
 }
 
@@ -430,6 +464,7 @@ export async function deleteReminder(
             id: true,
             patientId: true,
             specialty: true,
+            diagnosisId: true,
             isCurrent: true,
           },
         })
@@ -454,7 +489,11 @@ export async function deleteReminder(
       insurancePatients: [],
       treatmentSeries: [],
       appointments: [
-        { patientId: appointment.patientId, specialty: appointment.specialty },
+        {
+          patientId: appointment.patientId,
+          specialty: appointment.specialty,
+          diagnosisId: appointment.diagnosisId,
+        },
       ],
     });
   return { deletedAppointmentPatientId: appointment.patientId };

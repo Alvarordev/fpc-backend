@@ -66,7 +66,9 @@ export class EnrollmentFollowUpDto {
 
 /** CH1: el familiar se empareja por nombre con un acompañante del paciente o se crea. */
 export class CreateEnrollmentFamilyTalkInterestDto {
-  @ApiProperty({ description: 'Código (o nombre) del catálogo educational_talk' })
+  @ApiProperty({
+    description: 'Código (o nombre) del catálogo educational_talk',
+  })
   @IsString()
   @MaxLength(255)
   talk!: string;
@@ -89,6 +91,23 @@ export class EnrollmentDiagnosisDto extends OmitType(
   @IsNotEmpty()
   @MaxLength(100)
   clientRef?: string;
+
+  @ApiPropertyOptional({
+    description:
+      'Whether the patient attends medical consultations for this diagnosis. When any diagnosis sends it, consultations are registered per diagnosis: one medical appointment (diagnosisRef) for each attending diagnosis and a note for each that is not; the enrollment-level answer is derived from them.',
+  })
+  @IsOptional()
+  @IsBoolean()
+  attendingConsultations?: boolean;
+
+  @ApiPropertyOptional({
+    description:
+      'Why the patient does not attend consultations for this diagnosis',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(2000)
+  notAttendingConsultationsNote?: string;
 }
 export class EnrollmentTreatmentDto extends OmitType(
   CreatePatientTreatmentDto,
@@ -115,8 +134,19 @@ export class EnrollmentSisAffiliationDto extends OmitType(
 ) {}
 export class EnrollmentMedicalAppointmentDto extends OmitType(
   CreatePatientMedicalAppointmentDto,
-  ['followUpId'] as const,
-) {}
+  ['followUpId', 'diagnosisId'] as const,
+) {
+  @ApiProperty({
+    required: false,
+    description:
+      'clientRef of the enrollment diagnosis this consultation is for',
+  })
+  @IsOptional()
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(100)
+  diagnosisRef?: string;
+}
 export class EnrollmentSymptomReportDto extends OmitType(
   CreatePatientSymptomReportDto,
   ['followUpId', 'enrollmentId'] as const,

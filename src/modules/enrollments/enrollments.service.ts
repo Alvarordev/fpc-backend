@@ -41,6 +41,12 @@ import {
 import { PatientDiagnosesService } from '../patients/clinical/diagnoses/patient-diagnoses.service';
 import { PatientInsuranceService } from '../patients/clinical/insurance/patient-insurance.service';
 import { PatientMedicalAppointmentsService } from '../patients/clinical/medical-appointments/patient-medical-appointments.service';
+import {
+  assertAppointmentDiagnosisRefs,
+  hasConsultationsByDiagnosis,
+  validateConsultationsByDiagnosis,
+  withConsultationsByDiagnosis,
+} from './consultations-by-diagnosis';
 import { PatientSisAffiliationService } from '../patients/clinical/sis-affiliation/patient-sis-affiliation.service';
 import { PatientTreatmentsService } from '../patients/clinical/treatments/patient-treatments.service';
 import { PatientSymptomReportsService } from '../patients/symptom-reports/patient-symptom-reports.service';
@@ -135,11 +141,12 @@ export class EnrollmentsService {
   }
 
   private async createInTransaction(
-    input: EnrollmentInput,
+    rawInput: EnrollmentInput,
     userId: string,
     userRole: string,
     options: EnrollmentCreateOptions = {},
   ) {
+    const input = withConsultationsByDiagnosis(rawInput);
     return this.dataSource.transaction(async (manager) => {
       const {
         patientId,
@@ -514,9 +521,13 @@ export class EnrollmentsService {
             ? new Date(`${enrolledOn}T12:00:00-05:00`)
             : undefined,
         );
-      for (const appointment of medicalAppointments ?? []) {
+      for (const { diagnosisRef, ...appointment } of medicalAppointments ??
+        []) {
         const appointmentInput = {
           ...appointment,
+          diagnosisId: diagnosisRef
+            ? createdDiagnoses.get(diagnosisRef)?.id
+            : undefined,
           isFirstConsultation:
             symptomReport?.consultationStatus ===
             MedicalConsultationStatus.ATTENDED
@@ -782,6 +793,7 @@ export class EnrollmentsService {
         throw new BadRequestException(
           'Un tratamiento está vinculado a un diagnóstico que no existe.',
         );
+    assertAppointmentDiagnosisRefs(input);
     if (healthPhase === PatientHealthPhase.SIGNS_AND_SYMPTOMS) {
       if (!symptomReport)
         throw new BadRequestException('Registra los síntomas del paciente.');
@@ -827,7 +839,9 @@ export class EnrollmentsService {
         throw new BadRequestException(
           'Indica si el paciente recibe tratamiento.',
         );
-      if (input.currentlyAttendingConsultations === true) {
+      if (hasConsultationsByDiagnosis(input))
+        validateConsultationsByDiagnosis(input);
+      else if (input.currentlyAttendingConsultations === true) {
         if (medicalAppointments?.length !== 1)
           throw new BadRequestException('Registra una cita para la consulta.');
         if (!medicalAppointments[0].healthCenterId)
