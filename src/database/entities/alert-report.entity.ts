@@ -39,6 +39,8 @@ export class AlertReport {
   @ManyToOne(() => User, { onDelete: 'SET NULL' })
   @JoinColumn({ name: 'reported_by_user_id' })
   reportedByUser!: User | null;
+  @Column({ name: 'patient_context', type: 'text', nullable: true })
+  patientContext!: string | null;
   @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
   createdAt!: Date;
 }

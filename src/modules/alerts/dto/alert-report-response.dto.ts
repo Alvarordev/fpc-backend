@@ -10,6 +10,12 @@ export class AlertReportResponseDto {
   @ApiProperty({ format: 'uuid', nullable: true })
   reportedByUserId!: string | null;
   @ApiProperty({ nullable: true }) reportedByEmail!: string | null;
+  @ApiProperty({
+    nullable: true,
+    description:
+      'What the incident means for this patient. Internal only: not sent to the hospital patients.',
+  })
+  patientContext!: string | null;
 }
 
 export class AlertAffectedPatientDto {

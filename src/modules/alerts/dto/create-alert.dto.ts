@@ -30,6 +30,15 @@ export class AlertFollowUpSourceDto {
   @IsIn(Object.values(FollowUpType))
   followUpType?: FollowUpType;
   @IsOptional() @IsString() followUpNotes?: string;
+  @ApiPropertyOptional({
+    maxLength: 2000,
+    description:
+      "What the incident means for the reporting patient. Internal only: never included in the email sent to the hospital's patients.",
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(2000)
+  patientContext?: string;
 }
 
 export class CreateAlertDto extends AlertFollowUpSourceDto {
