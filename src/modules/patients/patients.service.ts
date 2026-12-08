@@ -151,10 +151,8 @@ export class PatientsService {
     input: PatientCreationInput,
     manager?: EntityManager,
   ): Promise<Patient> {
-    if (!input.birthDate)
-      throw new BadRequestException(
-        'Registra la fecha de nacimiento del paciente.',
-      );
+    // Un prospecto puede no tener fecha de nacimiento: quien llama al
+    // Programa no siempre la da (#26). El enrolamiento la sigue exigiendo.
     const repository =
       manager?.getRepository(Patient) ?? this.patientsRepository;
     const patient = await savePatientOrDniConflict(repository, { ...input });
