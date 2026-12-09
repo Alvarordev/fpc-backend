@@ -9,7 +9,13 @@ import {
 } from '@nestjs/common';
 import { Cron, CronExpression } from '@nestjs/schedule';
 import { InjectRepository } from '@nestjs/typeorm';
-import { DataSource, IsNull, LessThanOrEqual, Repository } from 'typeorm';
+import {
+  DataSource,
+  EntityManager,
+  IsNull,
+  LessThanOrEqual,
+  Repository,
+} from 'typeorm';
 import { MedicalAppointmentStatus } from '../../database/entities/medical-appointment-status.enum';
 import { PatientMedicalAppointment } from '../../database/entities/patient-medical-appointment.entity';
 import { ReminderKind } from '../../database/entities/reminder-kind.enum';
@@ -473,40 +479,49 @@ export class RemindersService {
   }
 
   async update(id: string, input: UpdateReminderDto, user: User) {
-    const item = await this.findOne(id);
-    await this.assertWriteScope(item, user);
-    if (item.status !== ReminderStatus.PENDING)
-      throw new BadRequestException(
-        'No se puede editar un recordatorio cerrado.',
-      );
-    const assignedAgentId = input.assignedAgentId
-      ? await this.resolveAgentId(input.assignedAgentId, user)
-      : undefined;
+    await this.dataSource.transaction(async (manager) => {
+      const repository = manager.getRepository(Reminder);
+      // Load without the appointment relation so saving the new foreign key
+      // cannot reattach the previous appointment.
+      const item = await repository.findOne({
+        where: { id },
+        lock: { mode: 'pessimistic_write' },
+      });
+      if (!item) throw new NotFoundException('No se encontró el recordatorio.');
+      await this.assertWriteScope(item, user);
+      if (item.status !== ReminderStatus.PENDING)
+        throw new BadRequestException(
+          'No se puede editar un recordatorio cerrado.',
+        );
+      const assignedAgentId = input.assignedAgentId
+        ? await this.resolveAgentId(input.assignedAgentId, user)
+        : undefined;
 
-    if (input.dueAt) {
-      item.dueAt = new Date(input.dueAt);
-      item.dueOn = dateOnlyInLimaFromInput(input.dueAt);
-    }
-    if (input.description !== undefined) item.description = input.description;
-    if (assignedAgentId) item.assignedAgentId = assignedAgentId;
-    if (input.channel) item.channel = input.channel;
-    if (input.dueAt || input.lead || input.remindAt) {
-      this.applySchedule(item, input);
-      item.deliveryStatus = ReminderDeliveryStatus.PENDING;
-      item.sentAt = null;
-      item.deliveryError = null;
-    }
+      if (input.dueAt) {
+        item.dueAt = new Date(input.dueAt);
+        item.dueOn = dateOnlyInLimaFromInput(input.dueAt);
+      }
+      if (input.description !== undefined) item.description = input.description;
+      if (assignedAgentId) item.assignedAgentId = assignedAgentId;
+      if (input.channel) item.channel = input.channel;
+      if (input.dueAt || input.lead || input.remindAt) {
+        this.applySchedule(item, input);
+        item.deliveryStatus = ReminderDeliveryStatus.PENDING;
+        item.sentAt = null;
+        item.deliveryError = null;
+      }
 
-    if (
-      item.kind === ReminderKind.MEDICAL_APPOINTMENT &&
-      item.medicalAppointmentId &&
-      (input.dueAt || input.healthCenterId !== undefined)
-    ) {
-      await this.syncLinkedAppointmentSchedule(item, input);
-    }
+      if (
+        item.kind === ReminderKind.MEDICAL_APPOINTMENT &&
+        item.medicalAppointmentId &&
+        (input.dueAt || input.healthCenterId !== undefined)
+      ) {
+        await this.syncLinkedAppointmentSchedule(item, input, manager);
+      }
 
-    const saved = await this.repository.save(item);
-    return this.findOne(saved.id);
+      await repository.save(item);
+    });
+    return this.findOne(id);
   }
 
   async findAll(filters: ListRemindersDto, user: User) {
@@ -915,10 +930,13 @@ export class RemindersService {
   private async syncLinkedAppointmentSchedule(
     reminder: Reminder,
     input: UpdateReminderDto,
+    manager: EntityManager,
   ) {
-    const existing = await this.appointments.findOne({
-      where: { id: reminder.medicalAppointmentId! },
-    });
+    const existing = await manager
+      .getRepository(PatientMedicalAppointment)
+      .findOne({
+        where: { id: reminder.medicalAppointmentId! },
+      });
     if (!existing) return;
 
     const dueAt = input.dueAt ? new Date(input.dueAt) : reminder.dueAt;
@@ -956,9 +974,10 @@ export class RemindersService {
         reminderId: reminder.id,
         changeReason: 'Actualización de fecha desde recordatorio',
       },
+      manager,
     );
     reminder.medicalAppointmentId = appointment.id;
-    await this.invalidations.markDirty(existing.patientId);
+    await this.invalidations.markDirty(existing.patientId, manager);
   }
 
   private async assertCreateReferences(input: CreateReminderDto) {
