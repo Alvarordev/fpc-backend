@@ -15588,6 +15588,25 @@
             "type": "boolean",
             "nullable": true
           },
+          "currentCareHealthCenterId": {
+            "type": "string",
+            "nullable": true,
+            "format": "uuid"
+          },
+          "referralDate": {
+            "type": "string",
+            "nullable": true,
+            "format": "date"
+          },
+          "referralOriginHealthCenterId": {
+            "type": "string",
+            "nullable": true,
+            "format": "uuid"
+          },
+          "noReferralNote": {
+            "type": "string",
+            "nullable": true
+          },
           "diagnosisSpecialtyOther": {
             "type": "string",
             "nullable": true
@@ -19829,6 +19848,25 @@
             "type": "boolean",
             "nullable": true
           },
+          "currentCareHealthCenterId": {
+            "type": "string",
+            "nullable": true,
+            "format": "uuid"
+          },
+          "referralDate": {
+            "type": "string",
+            "nullable": true,
+            "format": "date"
+          },
+          "referralOriginHealthCenterId": {
+            "type": "string",
+            "nullable": true,
+            "format": "uuid"
+          },
+          "noReferralNote": {
+            "type": "string",
+            "nullable": true
+          },
           "diagnosisSpecialty": {
             "type": "string",
             "nullable": true
@@ -19898,6 +19936,10 @@
           "healthCenterId",
           "referredHealthCenterId",
           "hasReferral",
+          "currentCareHealthCenterId",
+          "referralDate",
+          "referralOriginHealthCenterId",
+          "noReferralNote",
           "diagnosisSpecialty",
           "symptomLeadingToCheckup",
           "diseaseEvolution",
@@ -21296,6 +21338,25 @@
             "type": "boolean",
             "nullable": true
           },
+          "currentCareHealthCenterId": {
+            "type": "string",
+            "nullable": true,
+            "format": "uuid"
+          },
+          "referralDate": {
+            "type": "string",
+            "nullable": true,
+            "format": "date"
+          },
+          "referralOriginHealthCenterId": {
+            "type": "string",
+            "nullable": true,
+            "format": "uuid"
+          },
+          "noReferralNote": {
+            "type": "string",
+            "nullable": true
+          },
           "diagnosisSpecialtyOther": {
             "type": "string",
             "nullable": true
@@ -21411,6 +21472,25 @@
           },
           "hasReferral": {
             "type": "boolean",
+            "nullable": true
+          },
+          "currentCareHealthCenterId": {
+            "type": "string",
+            "nullable": true,
+            "format": "uuid"
+          },
+          "referralDate": {
+            "type": "string",
+            "nullable": true,
+            "format": "date"
+          },
+          "referralOriginHealthCenterId": {
+            "type": "string",
+            "nullable": true,
+            "format": "uuid"
+          },
+          "noReferralNote": {
+            "type": "string",
             "nullable": true
           },
           "diagnosisSpecialty": {
@@ -22865,6 +22945,25 @@
           },
           "hasReferral": {
             "type": "boolean",
+            "nullable": true
+          },
+          "currentCareHealthCenterId": {
+            "type": "string",
+            "nullable": true,
+            "format": "uuid"
+          },
+          "referralDate": {
+            "type": "string",
+            "nullable": true,
+            "format": "date"
+          },
+          "referralOriginHealthCenterId": {
+            "type": "string",
+            "nullable": true,
+            "format": "uuid"
+          },
+          "noReferralNote": {
+            "type": "string",
             "nullable": true
           },
           "diagnosisSpecialtyOther": {
@@ -25002,6 +25101,25 @@
           },
           "hasReferral": {
             "type": "boolean",
+            "nullable": true
+          },
+          "currentCareHealthCenterId": {
+            "type": "string",
+            "nullable": true,
+            "format": "uuid"
+          },
+          "referralDate": {
+            "type": "string",
+            "nullable": true,
+            "format": "date"
+          },
+          "referralOriginHealthCenterId": {
+            "type": "string",
+            "nullable": true,
+            "format": "uuid"
+          },
+          "noReferralNote": {
+            "type": "string",
             "nullable": true
           },
           "diagnosisSpecialtyOther": {

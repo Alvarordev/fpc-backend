@@ -43,6 +43,18 @@ export class PatientDiagnosisResponseDto {
   @ApiProperty({ nullable: true })
   hasReferral!: boolean | null;
 
+  @ApiProperty({ type: String, format: 'uuid', nullable: true })
+  currentCareHealthCenterId!: string | null;
+
+  @ApiProperty({ type: String, format: 'date', nullable: true })
+  referralDate!: string | null;
+
+  @ApiProperty({ type: String, format: 'uuid', nullable: true })
+  referralOriginHealthCenterId!: string | null;
+
+  @ApiProperty({ type: String, nullable: true })
+  noReferralNote!: string | null;
+
   @ApiProperty({ nullable: true })
   diagnosisSpecialty!: string | null;
 
@@ -98,6 +110,11 @@ export class PatientDiagnosisResponseDto {
       referredHealthCenterId: diagnosis.referredHealthCenterId ?? null,
       referredHealthCenterName: diagnosis.referredHealthCenter?.name ?? null,
       hasReferral: diagnosis.hasReferral ?? null,
+      currentCareHealthCenterId: diagnosis.currentCareHealthCenterId ?? null,
+      referralDate: diagnosis.referralDate ?? null,
+      referralOriginHealthCenterId:
+        diagnosis.referralOriginHealthCenterId ?? null,
+      noReferralNote: diagnosis.noReferralNote ?? null,
       diagnosisSpecialty: diagnosis.diagnosisSpecialty,
       symptomLeadingToCheckup: diagnosis.symptomLeadingToCheckup,
       diseaseEvolution: diagnosis.diseaseEvolution,

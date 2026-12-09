@@ -60,6 +60,22 @@ export class CreatePatientDiagnosisDto {
   @IsOptional()
   @IsBoolean()
   hasReferral?: boolean;
+  @ApiPropertyOptional({ type: String, format: 'uuid', nullable: true })
+  @IsOptional()
+  @IsUUID()
+  currentCareHealthCenterId?: string | null;
+  @ApiPropertyOptional({ type: String, format: 'date', nullable: true })
+  @IsOptional()
+  @IsDateString({ strict: true })
+  referralDate?: string | null;
+  @ApiPropertyOptional({ type: String, format: 'uuid', nullable: true })
+  @IsOptional()
+  @IsUUID()
+  referralOriginHealthCenterId?: string | null;
+  @ApiPropertyOptional({ type: String, nullable: true })
+  @IsOptional()
+  @IsString()
+  noReferralNote?: string | null;
   @IsOptional() @IsString() diagnosisSpecialty?: string;
   @ApiPropertyOptional({ nullable: true })
   @IsOptional()

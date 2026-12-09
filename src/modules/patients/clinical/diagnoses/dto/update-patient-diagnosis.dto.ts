@@ -51,7 +51,8 @@ export class UpdatePatientDiagnosisDto {
   @ApiPropertyOptional({
     type: String,
     nullable: true,
-    description: 'Optional cancer_specific_diagnosis catalog code; null clears it',
+    description:
+      'Optional cancer_specific_diagnosis catalog code; null clears it',
   })
   @IsOptional()
   @IsString()
@@ -82,6 +83,22 @@ export class UpdatePatientDiagnosisDto {
   @IsOptional()
   @IsBoolean()
   hasReferral?: boolean | null;
+  @ApiPropertyOptional({ type: String, format: 'uuid', nullable: true })
+  @IsOptional()
+  @IsUUID()
+  currentCareHealthCenterId?: string | null;
+  @ApiPropertyOptional({ type: String, format: 'date', nullable: true })
+  @IsOptional()
+  @IsDateString({ strict: true })
+  referralDate?: string | null;
+  @ApiPropertyOptional({ type: String, format: 'uuid', nullable: true })
+  @IsOptional()
+  @IsUUID()
+  referralOriginHealthCenterId?: string | null;
+  @ApiPropertyOptional({ type: String, nullable: true })
+  @IsOptional()
+  @IsString()
+  noReferralNote?: string | null;
   @ApiPropertyOptional({ nullable: true })
   @ValidateIf((_, value: unknown) => value !== null)
   @IsOptional()
