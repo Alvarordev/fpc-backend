@@ -79,6 +79,28 @@ export class PatientDiagnosis {
   @Column({ name: 'has_referral', type: 'boolean', nullable: true })
   hasReferral!: boolean | null;
   @Column({
+    name: 'current_care_health_center_id',
+    type: 'uuid',
+    nullable: true,
+  })
+  currentCareHealthCenterId!: string | null;
+  @ManyToOne(() => HealthCenter)
+  @JoinColumn({ name: 'current_care_health_center_id' })
+  currentCareHealthCenter!: HealthCenter | null;
+  @Column({ name: 'referral_date', type: 'date', nullable: true })
+  referralDate!: string | null;
+  @Column({
+    name: 'referral_origin_health_center_id',
+    type: 'uuid',
+    nullable: true,
+  })
+  referralOriginHealthCenterId!: string | null;
+  @ManyToOne(() => HealthCenter)
+  @JoinColumn({ name: 'referral_origin_health_center_id' })
+  referralOriginHealthCenter!: HealthCenter | null;
+  @Column({ name: 'no_referral_note', type: 'text', nullable: true })
+  noReferralNote!: string | null;
+  @Column({
     name: 'diagnosis_specialty',
     type: 'varchar',
     length: 255,

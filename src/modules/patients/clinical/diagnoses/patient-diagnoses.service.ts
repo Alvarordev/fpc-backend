@@ -83,6 +83,11 @@ export class PatientDiagnosesService {
       throw new NotFoundException(
         'No se encontró el establecimiento de referencia.',
       );
+    await this.validateReferralCenters(
+      input.currentCareHealthCenterId,
+      input.hasReferral === true ? input.referralOriginHealthCenterId : null,
+      manager,
+    );
     if (
       mode === PatientDiagnosisMode.PARALLEL &&
       replacementDiagnosisId !== undefined
@@ -168,6 +173,16 @@ export class PatientDiagnosesService {
 
     const values = {
       ...rest,
+      referralDate:
+        input.hasReferral === true ? (input.referralDate ?? null) : null,
+      referralOriginHealthCenterId:
+        input.hasReferral === true
+          ? (input.referralOriginHealthCenterId ?? null)
+          : null,
+      noReferralNote:
+        input.hasReferral === false
+          ? input.noReferralNote?.trim() || null
+          : null,
       diagnosis: resolvedDiagnosis.code,
       specificDiagnosis,
       diagnosisOther: resolvedDiagnosis.other,
@@ -229,6 +244,7 @@ export class PatientDiagnosesService {
         this.update(patientId, diagnosisId, input, transactionManager),
       );
 
+    const { followUpId, ...correction } = input;
     await this.patients.assertPatientRole(
       patientId,
       PatientRole.PATIENT,
@@ -237,7 +253,7 @@ export class PatientDiagnosesService {
     );
     if (
       !(await manager.getRepository(FollowUp).existsBy({
-        id: input.followUpId,
+        id: followUpId,
         subjectPatientId: patientId,
       }))
     )
@@ -264,7 +280,6 @@ export class PatientDiagnosesService {
       );
 
     const {
-      followUpId: _followUpId,
       changeReason,
       waitTimeForDiagnosis,
       diagnosis: generalDiagnosis,
@@ -274,10 +289,34 @@ export class PatientDiagnosesService {
       diagnosisSpecialtyOther,
       cancerStage,
       ...rest
-    } = input;
+    } = correction;
     const next: Partial<PatientDiagnosis> = {};
     for (const [key, value] of Object.entries(rest))
       if (value !== undefined) (next as Record<string, unknown>)[key] = value;
+
+    const hasReferral =
+      input.hasReferral === undefined
+        ? diagnosis.hasReferral
+        : input.hasReferral;
+    if (
+      input.hasReferral !== undefined ||
+      input.referralDate !== undefined ||
+      input.referralOriginHealthCenterId !== undefined ||
+      input.noReferralNote !== undefined
+    ) {
+      if (hasReferral !== true) {
+        next.referralDate = null;
+        next.referralOriginHealthCenterId = null;
+      }
+      if (hasReferral !== false) next.noReferralNote = null;
+      else if (input.noReferralNote !== undefined)
+        next.noReferralNote = input.noReferralNote?.trim() || null;
+    }
+    await this.validateReferralCenters(
+      next.currentCareHealthCenterId,
+      next.referralOriginHealthCenterId,
+      manager,
+    );
 
     // Preserve legacy codes and their other text when the selection is unchanged.
     if (
@@ -373,6 +412,35 @@ export class PatientDiagnosesService {
     await this.invalidations.markDirty(patientId, manager);
     return saved;
   }
+  private async validateReferralCenters(
+    currentCareHealthCenterId: string | null | undefined,
+    referralOriginHealthCenterId: string | null | undefined,
+    manager?: EntityManager,
+  ) {
+    const healthCenters =
+      manager?.getRepository(HealthCenter) ?? this.healthCenters;
+    if (
+      currentCareHealthCenterId &&
+      !(await healthCenters.existsBy({
+        id: currentCareHealthCenterId,
+        isActive: true,
+      }))
+    )
+      throw new NotFoundException(
+        'No se encontró el establecimiento de atención actual.',
+      );
+    if (
+      referralOriginHealthCenterId &&
+      !(await healthCenters.existsBy({
+        id: referralOriginHealthCenterId,
+        isActive: true,
+      }))
+    )
+      throw new NotFoundException(
+        'No se encontró el establecimiento de origen de la referencia.',
+      );
+  }
+
   async resolveSpecificDiagnosis(
     value: string | null | undefined,
     manager?: EntityManager,
