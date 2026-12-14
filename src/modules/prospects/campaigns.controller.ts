@@ -22,7 +22,13 @@ import { ApiExcludeController } from '@nestjs/swagger';
 import type { Request, Response } from 'express';
 import * as Joi from 'joi';
 import { Public } from '../../shared/decorators/public.decorator';
-import { correction, failure, parse, validateReferral } from './campaign-input';
+import {
+  correction,
+  failure,
+  parse,
+  revisionSchema,
+  validateReferral,
+} from './campaign-input';
 import { CampaignsService } from './campaigns.service';
 import { reasons } from './prospects.dto';
 
@@ -108,14 +114,7 @@ export class CampaignsController {
     return { results };
   }
   @Get('referrals/changes') changes(@Query('cursor') cursor = '0') {
-    return this.service.changes(
-      parse<string>(
-        Joi.string()
-          .pattern(/^\d{1,18}$/)
-          .required(),
-        cursor,
-      ),
-    );
+    return this.service.changes(parse<string>(revisionSchema, cursor));
   }
   @Get('referrals/:id') detail(@Param('id', ParseUUIDPipe) id: string) {
     return this.service.detail(id);

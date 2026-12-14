@@ -87,3 +87,9 @@ Aplicar primero la migración del backend y después desplegar la interfaz. La m
 El script `scripts/test-prospects.mjs` usa una API local desechable con administrador de prueba, un agente y el catálogo de categorización. Requiere `TEST_SEPA_URL`, `SEED_ADMIN_EMAIL`, `SEED_ADMIN_PASSWORD` y `CAMPAIGNS_API_TOKEN`. Genera datos de prueba. Mantener las integraciones de salida desactivadas en ese entorno.
 
 Antes de formalizar el contrato externo, confirmar que el identificador de participante es global, la regla de atribución entre campañas, el catálogo de tamizajes y prioridades, el alcance de la constancia y los permisos por sede. El contrato interno de la interfaz se actualiza por separado.
+
+## Contrato externo v1.0.0
+
+[OpenAPI de Campañas](../openapi/campanas.openapi.yaml) fija las diez operaciones. El script de integración valida las respuestas HTTP contra esta especificación. Las revisiones y los cursores son cadenas decimales de hasta 19 dígitos, dentro del rango de bigint de PostgreSQL. Campañas debe conservar el cursor como texto. La fecha de tamizaje conserva el día indicado en el dato de origen.
+
+Para medir el primer contacto se usa una comunicación registrada en Prospectos. Un seguimiento creado al enrolar puede existir sin esa comunicación. En ese caso, `firstContactAt` sigue vacío. La conversión se acredita por separado a la derivación seleccionada. Campañas exige documento en su flujo actual, y SEPA acepta el par tipo y número como opcional en el contrato.

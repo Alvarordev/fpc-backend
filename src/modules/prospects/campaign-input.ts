@@ -66,7 +66,9 @@ export const referralSchema = Joi.object({
     type: text,
     result: text,
     priority: text.optional(),
-    performedAt: Joi.string().isoDate(),
+    performedAt: Joi.string()
+      .isoDate()
+      .pattern(/^\d{4}-\d{2}-\d{2}(?:T.+(?:Z|[+-]\d{2}:\d{2}))?$/),
     notes: text.max(4000).optional(),
   }).required(),
   consent: Joi.object({
@@ -135,13 +137,20 @@ export function validateReferral(body: unknown) {
     });
   return v;
 }
+export const revisionSchema = Joi.string()
+  .pattern(/^\d{1,19}$/)
+  .custom((value: string, helpers) =>
+    BigInt(value) <= 9223372036854775807n
+      ? value
+      : helpers.error('any.invalid'),
+  )
+  .required();
+
 export function correction(body: unknown, action: string) {
   return parse<Correction>(
     Joi.object({
       actorId: text,
-      revision: Joi.string()
-        .pattern(/^\d{1,19}$/)
-        .required(),
+      revision: revisionSchema,
       ...(action === 'CONTACT' ? { phone } : { reason: text }),
     }).required(),
     body,
