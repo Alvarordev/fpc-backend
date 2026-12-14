@@ -13,7 +13,10 @@ import {
   MaxLength,
   ValidateNested,
 } from 'class-validator';
-import { AffiliationType } from '../../../database/entities/enrollment.entity';
+import {
+  AffiliationType,
+  FirstTreatmentStatus,
+} from '../../../database/entities/enrollment.entity';
 import { FollowUpType } from '../../../database/entities/follow-up.enums';
 import { CreatePatientDiagnosisDto } from '../../patients/clinical/diagnoses/dto/create-patient-diagnosis.dto';
 import { CreatePatientInsuranceDto } from '../../patients/clinical/insurance/dto/create-patient-insurance.dto';
@@ -277,6 +280,21 @@ export class CreateEnrollmentDto {
   @IsOptional()
   @IsString()
   notReceivingTreatmentReason?: string;
+  @ApiPropertyOptional({
+    enum: FirstTreatmentStatus,
+    description: '¿Cuándo fue su primer tratamiento? Solo YES lleva fecha.',
+  })
+  @IsOptional()
+  @IsIn(Object.values(FirstTreatmentStatus))
+  firstTreatmentStatus?: FirstTreatmentStatus;
+  @ApiPropertyOptional({
+    format: 'date',
+    description:
+      'Fecha del primer tratamiento; requerida si firstTreatmentStatus es YES.',
+  })
+  @IsOptional()
+  @IsDateString()
+  firstTreatmentDate?: string;
   @IsOptional() @IsString() @MaxLength(100) entrySource?: string;
   @IsOptional() @IsString() @MaxLength(100) entrySubSource?: string;
   @IsOptional() @IsBoolean() consentToContact?: boolean;

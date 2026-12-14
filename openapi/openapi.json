@@ -16932,6 +16932,20 @@
             "type": "string",
             "nullable": true
           },
+          "firstTreatmentStatus": {
+            "enum": [
+              "YES",
+              "NO",
+              "DOES_NOT_REMEMBER"
+            ],
+            "type": "string",
+            "description": "¿Cuándo fue su primer tratamiento? Solo YES lleva fecha."
+          },
+          "firstTreatmentDate": {
+            "type": "string",
+            "format": "date",
+            "description": "Fecha del primer tratamiento; requerida si firstTreatmentStatus es YES."
+          },
           "prospectReferralId": {
             "type": "string",
             "format": "uuid"
@@ -17101,6 +17115,20 @@
             "type": "string",
             "nullable": true
           },
+          "firstTreatmentStatus": {
+            "nullable": true,
+            "enum": [
+              "YES",
+              "NO",
+              "DOES_NOT_REMEMBER"
+            ],
+            "type": "string"
+          },
+          "firstTreatmentDate": {
+            "type": "string",
+            "nullable": true,
+            "format": "date"
+          },
           "entrySource": {
             "type": "string",
             "nullable": true
@@ -17170,6 +17198,8 @@
           "currentlyReceivingTreatment",
           "notAttendingConsultationsNote",
           "notReceivingTreatmentReason",
+          "firstTreatmentStatus",
+          "firstTreatmentDate",
           "entrySource",
           "entrySubSource",
           "consentToContact",
@@ -25656,6 +25686,20 @@
           "notReceivingTreatmentReason": {
             "type": "string",
             "nullable": true
+          },
+          "firstTreatmentStatus": {
+            "enum": [
+              "YES",
+              "NO",
+              "DOES_NOT_REMEMBER"
+            ],
+            "type": "string",
+            "description": "¿Cuándo fue su primer tratamiento? Solo YES lleva fecha."
+          },
+          "firstTreatmentDate": {
+            "type": "string",
+            "format": "date",
+            "description": "Fecha del primer tratamiento; requerida si firstTreatmentStatus es YES."
           },
           "patientId": {
             "type": "string",

@@ -26,6 +26,7 @@ import { Agent } from '../../database/entities/agent.entity';
 import {
   AffiliationType,
   Enrollment,
+  FirstTreatmentStatus,
 } from '../../database/entities/enrollment.entity';
 import { FollowUpPurpose } from '../../database/entities/follow-up.enums';
 import { CompanionPatient } from '../../database/entities/companion-patient.entity';
@@ -425,6 +426,10 @@ export class EnrollmentsService {
           metadata.currentlyReceivingTreatment === false
             ? metadata.notReceivingTreatmentReason?.trim() || null
             : null,
+        firstTreatmentDate:
+          metadata.firstTreatmentStatus === FirstTreatmentStatus.YES
+            ? (metadata.firstTreatmentDate ?? null)
+            : null,
         entrySource:
           metadata.entrySource !== undefined
             ? (resolvedEntrySource?.code ?? null)
@@ -778,6 +783,29 @@ export class EnrollmentsService {
     historical = false,
   ) {
     const { symptomReport, medicalAppointments, healthPhase } = input;
+    if (
+      input.firstTreatmentStatus === FirstTreatmentStatus.YES &&
+      !input.firstTreatmentDate
+    )
+      throw new BadRequestException('Indica la fecha del primer tratamiento.');
+    if (
+      input.firstTreatmentDate &&
+      input.firstTreatmentStatus !== FirstTreatmentStatus.YES
+    )
+      throw new BadRequestException(
+        'La fecha del primer tratamiento solo aplica si la respuesta es "Sí".',
+      );
+    const enrolledOn =
+      'enrolledOn' in input && input.enrolledOn
+        ? input.enrolledOn.slice(0, 10)
+        : new Date().toISOString().slice(0, 10);
+    if (
+      input.firstTreatmentDate &&
+      input.firstTreatmentDate.slice(0, 10) > enrolledOn
+    )
+      throw new BadRequestException(
+        'La fecha del primer tratamiento no puede ser posterior al enrolamiento.',
+      );
     if (input.psychooncologySupportAssessment) {
       if (healthPhase !== PatientHealthPhase.CANCER_DIAGNOSIS)
         throw new BadRequestException(

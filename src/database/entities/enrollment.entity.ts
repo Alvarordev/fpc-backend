@@ -19,8 +19,23 @@ export enum AffiliationType {
   FAMILY_FRIEND = 'FAMILY_FRIEND',
 }
 
+/** Respuesta a "¿Cuándo fue su primer tratamiento?". Solo YES lleva fecha. */
+export enum FirstTreatmentStatus {
+  YES = 'YES',
+  NO = 'NO',
+  DOES_NOT_REMEMBER = 'DOES_NOT_REMEMBER',
+}
+
 @Entity('enrollments')
 @Check(`"affiliation_type" IN ('SELF','FAMILY_FRIEND')`)
+@Check(
+  'CHK_enrollments_first_treatment_status',
+  `"first_treatment_status" IS NULL OR "first_treatment_status" IN ('YES','NO','DOES_NOT_REMEMBER')`,
+)
+@Check(
+  'CHK_enrollments_first_treatment_date',
+  `"first_treatment_date" IS NULL OR "first_treatment_status" = 'YES'`,
+)
 @Check(
   '"follow_up_quality_rating" IS NULL OR "follow_up_quality_rating" BETWEEN 0 AND 5',
 )
@@ -73,7 +88,21 @@ export class Enrollment {
     nullable: true,
   })
   notReceivingTreatmentReason!: string | null;
-  @Column({ name: 'entry_source', type: 'varchar', length: 100, nullable: true })
+  @Column({
+    name: 'first_treatment_status',
+    type: 'varchar',
+    length: 20,
+    nullable: true,
+  })
+  firstTreatmentStatus!: FirstTreatmentStatus | null;
+  @Column({ name: 'first_treatment_date', type: 'date', nullable: true })
+  firstTreatmentDate!: string | null;
+  @Column({
+    name: 'entry_source',
+    type: 'varchar',
+    length: 100,
+    nullable: true,
+  })
   entrySource!: string | null;
   @Column({
     name: 'entry_sub_source',
