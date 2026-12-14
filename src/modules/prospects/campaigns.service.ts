@@ -204,7 +204,7 @@ export class CampaignsService {
           status === 'NOT_ENROLLED' ? 'DO_NOT_CONTACT' : null,
           hash,
           contact.id,
-          s.performedAt,
+          s.performedAt?.slice(0, 10),
           v.referredBy.name,
         ],
       );
