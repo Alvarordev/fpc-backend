@@ -16,7 +16,7 @@ import { Patient } from './patient.entity';
 @Entity('patient_diagnostic_status_events')
 @Check(
   'CHK_patient_diagnostic_status_events_status',
-  `"status" IN ('SEARCHING', 'CONFIRMED', 'RULED_OUT')`,
+  `"status" IN ('SEARCHING', 'CONFIRMED', 'RULED_OUT', 'SUSPECTED')`,
 )
 @Index('IDX_patient_diagnostic_status_events_patient_occurred', [
   'patientId',

@@ -21,6 +21,7 @@ export class DiagnosticStatusDiagnosisDto extends OmitType(
 const DIAGNOSTIC_RESULT_STATUSES = [
   PatientDiagnosticStatus.CONFIRMED,
   PatientDiagnosticStatus.RULED_OUT,
+  PatientDiagnosticStatus.SUSPECTED,
 ] as const;
 
 export class TransitionPatientDiagnosticStatusDto {
@@ -43,6 +44,14 @@ export class TransitionPatientDiagnosticStatusDto {
   @Type(() => DiagnosticStatusDiagnosisDto)
   diagnosis?: DiagnosticStatusDiagnosisDto;
 
+  @ApiPropertyOptional({
+    description:
+      'Required only for SUSPECTED: the possible oncological diagnosis the patient was told (free text).',
+  })
+  @IsOptional()
+  @IsString()
+  suspectedDiagnosis?: string;
+
   @ApiPropertyOptional()
   @IsOptional()
   @IsBoolean()
@@ -56,7 +65,7 @@ export class TransitionPatientDiagnosticStatusDto {
   @ApiPropertyOptional({
     enum: PatientHealthSubcategory,
     description:
-      'Required only for CONFIRMED. Defaults to ACTIVE_TREATMENT. Ignored for RULED_OUT.',
+      'Required only for CONFIRMED. Defaults to ACTIVE_TREATMENT. Ignored for RULED_OUT and SUSPECTED.',
   })
   @IsOptional()
   @IsIn(Object.values(PatientHealthSubcategory))

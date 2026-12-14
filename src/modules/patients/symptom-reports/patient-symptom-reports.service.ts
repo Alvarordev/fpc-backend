@@ -220,8 +220,12 @@ export class PatientSymptomReportsService {
       );
     }
 
+    // En el enrolamiento el diagnóstico recibido se informa aquí. En un
+    // seguimiento, el diagnóstico no oncológico o el posible diagnóstico se
+    // registran como resultado de la búsqueda diagnóstica, no en el reporte.
     if (
       input.hasReceivedDiagnosis === true &&
+      input.enrollmentId &&
       !present(input.reportedDiagnosis)
     )
       throw new BadRequestException('Indica el diagnóstico recibido.');

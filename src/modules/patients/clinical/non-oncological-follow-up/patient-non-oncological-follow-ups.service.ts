@@ -64,6 +64,7 @@ export class PatientNonOncologicalFollowUpsService {
     );
     const normalized = this.normalize({
       ...input,
+      diagnosis: await this.diagnosisLabel(input.diagnosis, manager),
       controlSpecialty: specialty?.code ?? input.controlSpecialty,
     });
     const repository = manager.getRepository(PatientNonOncologicalFollowUp);
@@ -113,7 +114,10 @@ export class PatientNonOncologicalFollowUpsService {
       const merged = {
         ...existing,
         ...input,
-        diagnosis: input.diagnosis ?? existing.diagnosis,
+        diagnosis:
+          input.diagnosis !== undefined
+            ? await this.diagnosisLabel(input.diagnosis, manager)
+            : existing.diagnosis,
         receivesTreatment:
           input.receivesTreatment !== undefined
             ? input.receivesTreatment
@@ -180,6 +184,10 @@ export class PatientNonOncologicalFollowUpsService {
     const normalized = this.normalize({
       ...existing,
       ...input,
+      diagnosis:
+        input.diagnosis !== undefined
+          ? await this.diagnosisLabel(input.diagnosis, manager)
+          : existing.diagnosis,
       followUpId,
     });
     Object.assign(existing, normalized);
@@ -190,6 +198,23 @@ export class PatientNonOncologicalFollowUpsService {
     const saved = await repository.save(existing);
     await this.invalidations.markDirty(patientId, manager);
     return saved;
+  }
+
+  /**
+   * El diagnóstico se elige del catálogo de diagnósticos no oncológicos, pero
+   * se guarda como texto legible (su etiqueta), igual que los registros
+   * anteriores al catálogo. Un texto que no está en el catálogo se conserva.
+   */
+  private async diagnosisLabel(
+    value: string | null | undefined,
+    manager: EntityManager,
+  ): Promise<string | null | undefined> {
+    const match = await this.catalogValues.tryResolve(
+      'non_oncological_diagnosis',
+      value,
+      { manager },
+    );
+    return match?.label ?? value;
   }
 
   private async assertRelations(
