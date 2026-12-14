@@ -39,11 +39,16 @@ import { Roles } from '../../shared/decorators/roles.decorator';
 import { ApiErrorResponseDto } from '../../shared/filters/api-error-response.dto';
 import { EnrollmentResponseDto } from '../enrollments/dto/enrollment-response.dto';
 import { FollowUpResponseDto } from '../follow-ups/dto/follow-up-response.dto';
-import {
-  ReminderResponseDto,
-} from '../reminders/dto/reminder-response.dto';
+import { ReminderResponseDto } from '../reminders/dto/reminder-response.dto';
 import { PatientMedicalAppointmentResponseDto } from '../patients/clinical/medical-appointments/dto/patient-medical-appointment-response.dto';
 import { PsychooncologyAppointmentResponseDto } from '../psychooncology-appointments/dto/psychooncology-appointment-response.dto';
+import { AlertResponseDto } from '../alerts/dto/alert-response.dto';
+import { toAlertResponse } from '../alerts/alert-response.mapper';
+import {
+  CreateHistoricalAlertDto,
+  CreateHistoricalAlertEventDto,
+  UpdateHistoricalAlertDto,
+} from './dto/historical-alert.dto';
 import { CreateHistoricalEnrollmentDto } from './dto/create-historical-enrollment.dto';
 import {
   CreateHistoricalFollowUpDto,
@@ -223,6 +228,70 @@ export class HistoricalRecordsController {
     return this.service
       .updatePsychooncologyAppointment(id, input, user)
       .then(this.toPsychooncologyResponse);
+  }
+
+  @Post('alerts')
+  @ApiOperation({
+    summary: 'Create a historical alert',
+    description:
+      'Registra una alerta con la fecha del hecho original. No envía correos ni webhooks.',
+  })
+  @ApiCreatedResponse({ type: AlertResponseDto })
+  @ApiBadRequestResponse({
+    description:
+      "The date is in the future, the follow-up is not the patient's, or the category is not in the catalog",
+    type: ApiErrorResponseDto,
+  })
+  @ApiForbiddenResponse({ description: 'Only administrators may load history' })
+  @ApiNotFoundResponse({ description: 'A referenced record was not found' })
+  createAlert(
+    @Body() input: CreateHistoricalAlertDto,
+    @CurrentUser() user: User,
+  ) {
+    return this.service.createAlert(input, user).then(toAlertResponse);
+  }
+
+  @Patch('alerts/:id')
+  @ApiOperation({ summary: 'Update the data of a historical alert' })
+  @ApiOkResponse({ type: AlertResponseDto })
+  @ApiBadRequestResponse({
+    description: 'The alert is not historical or the update is invalid',
+    type: ApiErrorResponseDto,
+  })
+  @ApiForbiddenResponse({ description: 'Only administrators may load history' })
+  @ApiNotFoundResponse({ description: 'No se encontró la alerta.' })
+  updateAlert(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() input: UpdateHistoricalAlertDto,
+    @CurrentUser() user: User,
+  ) {
+    return this.service.updateAlert(id, input, user).then(toAlertResponse);
+  }
+
+  @Post('alerts/:id/events')
+  @ApiOperation({
+    summary: 'Register a dated update on a historical alert',
+    description:
+      'Comenta, pasa a revisión, deriva o resuelve la alerta con la fecha en que ocurrió. Cada avance debe ser de la misma fecha o posterior al último.',
+  })
+  @ApiCreatedResponse({ type: AlertResponseDto })
+  @ApiBadRequestResponse({
+    description:
+      'The alert is not historical, the date is invalid, or a required field is missing',
+    type: ApiErrorResponseDto,
+  })
+  @ApiConflictResponse({
+    description: 'La alerta ya está resuelta o ya está en revisión.',
+    type: ApiErrorResponseDto,
+  })
+  @ApiForbiddenResponse({ description: 'Only administrators may load history' })
+  @ApiNotFoundResponse({ description: 'No se encontró la alerta.' })
+  addAlertEvent(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() input: CreateHistoricalAlertEventDto,
+    @CurrentUser() user: User,
+  ) {
+    return this.service.addAlertEvent(id, input, user).then(toAlertResponse);
   }
 
   private toEnrollmentResponse(

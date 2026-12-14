@@ -11,6 +11,7 @@ import { AlertsController } from './alerts.controller';
 import { AlertsService } from './alerts.service';
 import { AlertEventsService } from './alert-events.service';
 import { AlertSummaryService } from './alert-summary.service';
+import { HistoricalAlertsService } from './historical-alerts.service';
 import { PatientAccessModule } from '../patients/access/patient-access.module';
 import { N8nModule } from '../../integrations/n8n/n8n.module';
 import { EmailModule } from '../../integrations/email/email.module';
@@ -37,7 +38,12 @@ import { User } from '../../database/entities/user.entity';
     CatalogsModule,
   ],
   controllers: [AlertsController],
-  providers: [AlertsService, AlertEventsService, AlertSummaryService],
-  exports: [AlertsService],
+  providers: [
+    AlertsService,
+    AlertEventsService,
+    AlertSummaryService,
+    HistoricalAlertsService,
+  ],
+  exports: [AlertsService, HistoricalAlertsService],
 })
 export class AlertsModule {}

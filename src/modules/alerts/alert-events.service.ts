@@ -122,6 +122,8 @@ export class AlertEventsService {
     title: string,
     description: string | null,
     manager?: EntityManager,
+    // Solo la carga histórica lo informa: el evento queda con la fecha del hecho.
+    occurredAt?: Date,
   ): Promise<AlertEvent> {
     const repo = manager ? manager.getRepository(AlertEvent) : this.events;
     return repo.save(
@@ -132,6 +134,7 @@ export class AlertEventsService {
         eventType,
         title,
         description,
+        ...(occurredAt ? { createdAt: occurredAt } : {}),
       }),
     );
   }

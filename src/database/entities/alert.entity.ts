@@ -54,6 +54,7 @@ export enum AlertCategory {
 @Index('UQ_alerts_ticket_number', ['ticketNumber'], { unique: true })
 @Index('IDX_alerts_severity', ['severity'])
 @Index('IDX_alerts_category', ['category'])
+@Index('IDX_alerts_historical_loaded_by_id', ['historicalLoadedById'])
 export class Alert {
   @PrimaryColumn('uuid', { default: () => 'gen_random_uuid()' }) id!: string;
   @Column({ name: 'health_center_id', type: 'uuid' }) healthCenterId!: string;
@@ -100,6 +101,13 @@ export class Alert {
   derivationNotes!: string | null;
   @Column({ name: 'derived_at', type: 'timestamptz', nullable: true })
   derivedAt!: Date | null;
+  @Column({ name: 'is_historical', type: 'boolean', default: false })
+  isHistorical!: boolean;
+  @Column({ name: 'historical_loaded_by_id', type: 'uuid', nullable: true })
+  historicalLoadedById!: string | null;
+  @ManyToOne(() => User, { onDelete: 'SET NULL' })
+  @JoinColumn({ name: 'historical_loaded_by_id' })
+  historicalLoadedBy!: User | null;
   @OneToMany(() => AlertReport, (report) => report.alert)
   reports!: AlertReport[];
   reportsCount?: number;
