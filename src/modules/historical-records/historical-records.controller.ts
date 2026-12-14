@@ -309,6 +309,8 @@ export class HistoricalRecordsController {
       currentlyReceivingTreatment: item.currentlyReceivingTreatment,
       notAttendingConsultationsNote: item.notAttendingConsultationsNote,
       notReceivingTreatmentReason: item.notReceivingTreatmentReason,
+      firstTreatmentStatus: item.firstTreatmentStatus,
+      firstTreatmentDate: item.firstTreatmentDate,
       entrySource: item.entrySource,
       entrySubSource: item.entrySubSource,
       consentToContact: item.consentToContact,

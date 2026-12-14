@@ -1,5 +1,8 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { AffiliationType } from '../../../database/entities/enrollment.entity';
+import {
+  AffiliationType,
+  FirstTreatmentStatus,
+} from '../../../database/entities/enrollment.entity';
 
 export class EnrollmentResponseDto {
   @ApiProperty({ format: 'uuid' }) id!: string;
@@ -14,6 +17,10 @@ export class EnrollmentResponseDto {
   @ApiProperty({ nullable: true }) notAttendingConsultationsNote!:
     string | null;
   @ApiProperty({ nullable: true }) notReceivingTreatmentReason!: string | null;
+  @ApiProperty({ enum: FirstTreatmentStatus, nullable: true })
+  firstTreatmentStatus!: FirstTreatmentStatus | null;
+  @ApiProperty({ format: 'date', nullable: true })
+  firstTreatmentDate!: string | null;
   @ApiProperty({ nullable: true }) entrySource!: string | null;
   @ApiProperty({ nullable: true }) entrySubSource!: string | null;
   @ApiProperty({ nullable: true }) consentToContact!: boolean | null;
