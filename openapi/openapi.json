@@ -4421,7 +4421,8 @@
                 "complaint_outcome",
                 "social_worker_outcome",
                 "fissal_outcome",
-                "conadis_outcome"
+                "conadis_outcome",
+                "non_oncological_diagnosis"
               ],
               "type": "string"
             }
@@ -18520,7 +18521,8 @@
               "complaint_outcome",
               "social_worker_outcome",
               "fissal_outcome",
-              "conadis_outcome"
+              "conadis_outcome",
+              "non_oncological_diagnosis"
             ],
             "type": "string"
           },
@@ -23949,7 +23951,8 @@
             "enum": [
               "SEARCHING",
               "CONFIRMED",
-              "RULED_OUT"
+              "RULED_OUT",
+              "SUSPECTED"
             ],
             "type": "string"
           },
@@ -24120,7 +24123,8 @@
             "type": "string",
             "enum": [
               "CONFIRMED",
-              "RULED_OUT"
+              "RULED_OUT",
+              "SUSPECTED"
             ]
           },
           "followUpId": {
@@ -24133,6 +24137,10 @@
           },
           "diagnosis": {
             "$ref": "#/components/schemas/DiagnosticStatusDiagnosisDto"
+          },
+          "suspectedDiagnosis": {
+            "type": "string",
+            "description": "Required only for SUSPECTED: the possible oncological diagnosis the patient was told (free text)."
           },
           "supportedBySepa": {
             "type": "boolean"
@@ -24150,7 +24158,7 @@
               "CANCER_RULED_OUT"
             ],
             "type": "string",
-            "description": "Required only for CONFIRMED. Defaults to ACTIVE_TREATMENT. Ignored for RULED_OUT."
+            "description": "Required only for CONFIRMED. Defaults to ACTIVE_TREATMENT. Ignored for RULED_OUT and SUSPECTED."
           }
         },
         "required": [

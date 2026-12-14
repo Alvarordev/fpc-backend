@@ -87,6 +87,15 @@ extraer del código y validar.
 - Durante seguimientos se agregan datos nuevos (diagnósticos, tratamientos) y otros que el enrolamiento
   no pregunta (comorbilidades, afiliaciones). En signos y síntomas se sigue la cita hasta diagnóstico
   o "cáncer descartado".
+- **S10** (ticket #44, 2026-12-14) En el seguimiento de signos y síntomas se pregunta "¿Le han brindado
+  un diagnóstico no oncológico o posible diagnóstico?" con dos casillas que se pueden marcar juntas:
+  **No oncológico** (catálogo abierto `non_oncological_diagnosis`; se guarda como seguimiento no
+  oncológico) y **Posible diagnóstico** (texto libre + notas). Solo no oncológico = descarte
+  (`RULED_OUT`). Con posible diagnóstico = **descarte parcial** (`SUSPECTED`): mismo paciente de
+  descarte (control anual, subcategoría "Pacientes con descarte"), sin subcategoría nueva; el evento
+  guarda la sospecha para saber, si luego se confirma, que venía de ahí. Los indicadores de descarte
+  siguen contando solo `RULED_OUT`. El cáncer confirmado se registra en "Resultado de la búsqueda". El
+  enrolamiento no cambia.
 
 ## 5. Recordatorios
 

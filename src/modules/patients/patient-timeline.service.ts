@@ -117,6 +117,13 @@ const SOCIAL_NOTE_TYPE_LABELS: Record<string, string> = {
   FISSAL: 'FISSAL',
 };
 
+const DIAGNOSTIC_STATUS_LABELS: Record<string, string> = {
+  SEARCHING: 'en búsqueda',
+  CONFIRMED: 'cáncer confirmado',
+  RULED_OUT: 'cáncer descartado',
+  SUSPECTED: 'descarte parcial (sospecha)',
+};
+
 const REMINDER_STATUS_LABELS: Record<string, string> = {
   PENDING: 'pendiente',
   DONE: 'completado',
@@ -1136,7 +1143,7 @@ export class PatientTimelineService {
       }
       case PatientTimelineOutcomeType.DIAGNOSTIC_STATUS: {
         summary = sentence([
-          `Estado diagnóstico: ${text(data, 'status') ?? 'sin estado'}`,
+          `Estado diagnóstico: ${mapValue(data, 'status', DIAGNOSTIC_STATUS_LABELS) ?? 'sin estado'}`,
           optionalPart('Fecha', dateTime(data, 'occurredAt')),
           optionalPart(
             'Diagnóstico informado',

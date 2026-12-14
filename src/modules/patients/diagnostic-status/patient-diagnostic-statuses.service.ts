@@ -120,10 +120,11 @@ export class PatientDiagnosticStatusesService {
 
       if (
         input.status !== PatientDiagnosticStatus.CONFIRMED &&
-        input.status !== PatientDiagnosticStatus.RULED_OUT
+        input.status !== PatientDiagnosticStatus.RULED_OUT &&
+        input.status !== PatientDiagnosticStatus.SUSPECTED
       )
         throw new BadRequestException(
-          'El estado diagnóstico solo puede ser confirmado o descartado.',
+          'El estado diagnóstico solo puede ser confirmado, descartado o descarte parcial.',
         );
       if (
         input.status === PatientDiagnosticStatus.CONFIRMED &&
@@ -132,9 +133,24 @@ export class PatientDiagnosticStatusesService {
         throw new BadRequestException(
           'Para confirmar el diagnóstico, registra el diagnóstico formal.',
         );
-      if (input.status === PatientDiagnosticStatus.RULED_OUT && input.diagnosis)
+      if (input.status !== PatientDiagnosticStatus.CONFIRMED && input.diagnosis)
         throw new BadRequestException(
           'Si el diagnóstico se descartó, no registres un diagnóstico formal.',
+        );
+      const suspectedDiagnosis = input.suspectedDiagnosis?.trim() || null;
+      if (
+        input.status === PatientDiagnosticStatus.SUSPECTED &&
+        !suspectedDiagnosis
+      )
+        throw new BadRequestException(
+          'Para un descarte parcial, indica el posible diagnóstico.',
+        );
+      if (
+        input.status !== PatientDiagnosticStatus.SUSPECTED &&
+        suspectedDiagnosis
+      )
+        throw new BadRequestException(
+          'El posible diagnóstico solo se registra en un descarte parcial.',
         );
 
       const phaseHistoryOptions = input.occurredAt
@@ -177,6 +193,8 @@ export class PatientDiagnosticStatusesService {
           phaseHistoryOptions,
         );
       } else {
+        // Descarte y descarte parcial dejan al paciente en la misma
+        // subcategoría; el evento SUSPECTED guarda que quedó una sospecha.
         if (
           current.status === PatientDiagnosticStatus.CONFIRMED &&
           current.diagnosisId
@@ -208,7 +226,7 @@ export class PatientDiagnosticStatusesService {
           occurredAt: input.occurredAt
             ? new Date(input.occurredAt)
             : new Date(),
-          reportedDiagnosis: input.diagnosis?.diagnosis ?? null,
+          reportedDiagnosis: input.diagnosis?.diagnosis ?? suspectedDiagnosis,
           diagnosisId,
           supportedBySepa: input.supportedBySepa ?? null,
           notes: input.notes ?? null,
