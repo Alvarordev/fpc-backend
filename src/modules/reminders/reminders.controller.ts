@@ -38,6 +38,7 @@ import {
 import { toReminderResponse } from './reminder-response.mapper';
 import { RemindersService } from './reminders.service';
 import { UserRole } from '../../database/entities/user-role.enum';
+import { PatientWrite } from '../patients/access/patient-write.decorator';
 
 const READ = [
   UserRole.ADMIN,
@@ -54,6 +55,7 @@ const WRITE = [UserRole.ADMIN, UserRole.FOUNDATION, UserRole.AGENT];
 export class RemindersController {
   constructor(private readonly service: RemindersService) {}
 
+  @PatientWrite({ body: 'subjectPatientId' })
   @Post()
   @Roles(...WRITE)
   @ApiOperation({ summary: 'Create a reminder' })

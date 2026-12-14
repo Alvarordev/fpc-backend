@@ -57,6 +57,7 @@ import {
   ReminderTimelineEventDto,
   SocialNoteTimelineEventDto,
 } from './dto/patient-timeline.dto';
+import { PatientWrite } from './access/patient-write.decorator';
 
 const PATIENT_READ_ROLES = [
   UserRole.ADMIN,
@@ -97,6 +98,7 @@ export class PatientsController {
     return PatientResponseDto.from(await this.patientsService.create(input));
   }
 
+  @PatientWrite({ param: 'id' })
   @Post(':id/companions')
   @Roles(...PATIENT_WRITE_ROLES)
   @ApiOperation({ summary: 'Create and link a companion to a patient' })
@@ -119,6 +121,7 @@ export class PatientsController {
     );
   }
 
+  @PatientWrite({ param: 'id' })
   @Patch(':id/companions/:companionId/person')
   @Roles(...PATIENT_WRITE_ROLES)
   @ApiOperation({
@@ -143,6 +146,7 @@ export class PatientsController {
     );
   }
 
+  @PatientWrite({ param: 'id' })
   @Post(':id/companions/:companionId/convert-to-patient')
   @Roles(...PATIENT_WRITE_ROLES)
   @ApiOperation({
@@ -168,6 +172,7 @@ export class PatientsController {
     );
   }
 
+  @PatientWrite({ param: 'id' })
   @Post(':id/companions/link')
   @Roles(...PATIENT_WRITE_ROLES)
   @ApiOperation({ summary: 'Link an existing companion to a patient' })
@@ -186,6 +191,7 @@ export class PatientsController {
     );
   }
 
+  @PatientWrite({ param: 'id' })
   @Patch(':id/companions/:linkId')
   @Roles(...PATIENT_WRITE_ROLES)
   @ApiOperation({ summary: 'Update a companion link' })
@@ -331,6 +337,7 @@ export class PatientsController {
     );
   }
 
+  @PatientWrite({ param: 'id' })
   @Patch(':id')
   @Roles(...PATIENT_WRITE_ROLES)
   @ApiOperation({ summary: 'Update a patient' })
@@ -348,6 +355,7 @@ export class PatientsController {
     );
   }
 
+  @PatientWrite({ param: 'id' })
   @Patch(':id/deactivate')
   @Roles(...PATIENT_WRITE_ROLES)
   @ApiOperation({ summary: 'Deactivate a patient' })
@@ -365,6 +373,7 @@ export class PatientsController {
     );
   }
 
+  @PatientWrite({ param: 'id' })
   @Put(':id/details')
   @Roles(...PATIENT_WRITE_ROLES)
   @ApiOperation({ summary: 'Create or update patient details' })

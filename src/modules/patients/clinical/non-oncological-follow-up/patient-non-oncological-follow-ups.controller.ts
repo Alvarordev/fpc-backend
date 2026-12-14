@@ -29,6 +29,7 @@ import {
 } from './dto/create-patient-non-oncological-follow-up.dto';
 import { PatientNonOncologicalFollowUpResponseDto } from './dto/patient-non-oncological-follow-up-response.dto';
 import { PatientNonOncologicalFollowUpsService } from './patient-non-oncological-follow-ups.service';
+import { PatientWrite } from '../../access/patient-write.decorator';
 
 const READ = [
   UserRole.ADMIN,
@@ -65,6 +66,7 @@ export class PatientNonOncologicalFollowUpsController {
     );
   }
 
+  @PatientWrite({ param: 'patientId' })
   @Post()
   @Roles(...WRITE)
   @ApiOperation({ summary: 'Record a non-oncological follow-up' })
@@ -85,6 +87,7 @@ export class PatientNonOncologicalFollowUpsController {
     );
   }
 
+  @PatientWrite({ param: 'patientId' })
   @Patch(':id')
   @Roles(...WRITE)
   @ApiOperation({ summary: 'Update or discharge a non-oncological follow-up' })

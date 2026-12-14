@@ -31,6 +31,8 @@ import { CreateMedicalAppointmentDto } from './dto/create-medical-appointment.dt
 import { FindMedicalAppointmentsDto } from './dto/list-medical-appointments.dto';
 import { UpdateMedicalAppointmentDto } from './dto/update-medical-appointment.dto';
 import { MedicalAppointmentsService } from './medical-appointments.service';
+import { PatientWrite } from '../../access/patient-write.decorator';
+import { PatientMedicalAppointment } from '../../../../database/entities/patient-medical-appointment.entity';
 
 const READ = [
   UserRole.ADMIN,
@@ -47,6 +49,7 @@ const WRITE = [UserRole.ADMIN, UserRole.FOUNDATION, UserRole.AGENT];
 export class MedicalAppointmentsController {
   constructor(private readonly service: MedicalAppointmentsService) {}
 
+  @PatientWrite({ body: 'patientId' })
   @Post()
   @Roles(...WRITE)
   @ApiOperation({
@@ -92,6 +95,11 @@ export class MedicalAppointmentsController {
     };
   }
 
+  @PatientWrite({
+    entity: PatientMedicalAppointment,
+    param: 'id',
+    column: 'patientId',
+  })
   @Patch(':id')
   @Roles(...WRITE)
   @ApiOperation({

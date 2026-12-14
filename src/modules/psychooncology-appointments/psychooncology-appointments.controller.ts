@@ -39,6 +39,7 @@ import { SetReminderMessageDto } from '../reminders/dto/set-reminder-message.dto
 import { AppointmentReminderResponseDto } from './dto/appointment-reminder-response.dto';
 import { UnmanagedNoShowsResponseDto } from './dto/unmanaged-no-shows-response.dto';
 import { PsychooncologyAppointmentsService } from './psychooncology-appointments.service';
+import { PatientWrite } from '../patients/access/patient-write.decorator';
 
 const READ = [
   UserRole.ADMIN,
@@ -55,6 +56,7 @@ const MANAGE = [UserRole.ADMIN, UserRole.FOUNDATION, UserRole.AGENT];
 export class PsychooncologyAppointmentsController {
   constructor(private readonly service: PsychooncologyAppointmentsService) {}
 
+  @PatientWrite({ body: 'patientId' })
   @Post()
   @Roles(...MANAGE)
   @ApiOperation({
@@ -146,6 +148,11 @@ export class PsychooncologyAppointmentsController {
     return this.service.findOne(id, user).then(this.toResponse);
   }
 
+  @PatientWrite({
+    entity: PsychooncologyAppointment,
+    param: 'id',
+    column: 'patientId',
+  })
   @Patch(':id')
   @Roles(...READ)
   @ApiOperation({
@@ -173,6 +180,11 @@ export class PsychooncologyAppointmentsController {
     return this.service.update(id, dto, user).then(this.toResponse);
   }
 
+  @PatientWrite({
+    entity: PsychooncologyAppointment,
+    param: 'id',
+    column: 'patientId',
+  })
   @Patch(':id/cancel')
   @Roles(...MANAGE)
   @ApiOperation({ summary: 'Cancel a psycho-oncology appointment' })
@@ -186,6 +198,11 @@ export class PsychooncologyAppointmentsController {
     return this.service.cancel(id).then(this.toResponse);
   }
 
+  @PatientWrite({
+    entity: PsychooncologyAppointment,
+    param: 'id',
+    column: 'patientId',
+  })
   @Post(':id/reschedule')
   @Roles(...MANAGE)
   @ApiOperation({
@@ -220,6 +237,11 @@ export class PsychooncologyAppointmentsController {
     return this.service.reminderMessage(id, user);
   }
 
+  @PatientWrite({
+    entity: PsychooncologyAppointment,
+    param: 'id',
+    column: 'patientId',
+  })
   @Put(':id/reminder/message')
   @Roles(...MANAGE)
   @ApiOperation({
@@ -237,6 +259,11 @@ export class PsychooncologyAppointmentsController {
     return this.service.setReminderMessage(id, dto.text, user);
   }
 
+  @PatientWrite({
+    entity: PsychooncologyAppointment,
+    param: 'id',
+    column: 'patientId',
+  })
   @Patch(':id/reminder/sent')
   @Roles(...MANAGE)
   @ApiOperation({ summary: 'Mark the session reminder as sent manually' })
@@ -252,6 +279,11 @@ export class PsychooncologyAppointmentsController {
     return this.service.markReminderSent(id, user);
   }
 
+  @PatientWrite({
+    entity: PsychooncologyAppointment,
+    param: 'id',
+    column: 'patientId',
+  })
   @Patch(':id/no-show-managed')
   @Roles(...MANAGE)
   @ApiOperation({ summary: 'Mark a no-show session as managed' })

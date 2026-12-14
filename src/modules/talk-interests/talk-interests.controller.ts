@@ -33,6 +33,7 @@ import {
   TalkInterestResponseDto,
 } from './dto/talk-interest.dto';
 import { TalkInterestsService } from './talk-interests.service';
+import { PatientWrite } from '../patients/access/patient-write.decorator';
 
 const ROLES = [UserRole.ADMIN, UserRole.FOUNDATION, UserRole.AGENT];
 
@@ -70,6 +71,7 @@ export class TalkInterestsController {
     return this.service.findForPatient(id, user);
   }
 
+  @PatientWrite({ param: 'id' })
   @Post('patients/:id/companions/:companionId/talk-interests')
   @ApiOperation({ summary: 'Register a companion as interested in a talk' })
   @ApiParam({ name: 'id', format: 'uuid' })
@@ -88,6 +90,7 @@ export class TalkInterestsController {
     return this.service.create(id, companionId, input, user);
   }
 
+  @PatientWrite({ param: 'id' })
   @Delete('patients/:id/talk-interests/:interestId')
   @HttpCode(204)
   @ApiOperation({ summary: 'Remove a talk interest' })

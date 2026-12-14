@@ -345,6 +345,20 @@ export class PatientDetailsWithSummaryResponseDto extends PatientResponseDto {
   @ApiProperty({ type: () => CompanionPatientResponseDto, isArray: true })
   companions!: CompanionPatientResponseDto[];
 
+  @ApiProperty({
+    type: () => PatientResponsibleAgentResponseDto,
+    nullable: true,
+    description:
+      'Agent of the latest enrollment (in a historical load, the agent chosen there). Null when the patient was never enrolled.',
+  })
+  responsibleAgent!: PatientResponsibleAgentResponseDto | null;
+
+  @ApiProperty({
+    description:
+      'Whether the current user may change this patient. False for an agent other than the responsible one, unless foundation handed them a pending follow-up of the patient.',
+  })
+  canEdit!: boolean;
+
   static from(
     patient: Patient & {
       summary: string | null;
@@ -359,6 +373,8 @@ export class PatientDetailsWithSummaryResponseDto extends PatientResponseDto {
       nonOncologicalFollowUps: PatientNonOncologicalFollowUp[];
       companions: CompanionPatient[];
       healthPhaseHistory: PatientHealthPhaseHistory[];
+      responsibleAgent: PatientResponsibleAgentResponseDto | null;
+      canEdit: boolean;
     },
   ): PatientDetailsWithSummaryResponseDto {
     return {
@@ -402,8 +418,18 @@ export class PatientDetailsWithSummaryResponseDto extends PatientResponseDto {
       companions: patient.companions.map((companion) =>
         CompanionPatientResponseDto.from(companion),
       ),
+      responsibleAgent: patient.responsibleAgent,
+      canEdit: patient.canEdit,
     };
   }
+}
+
+export class PatientResponsibleAgentResponseDto {
+  @ApiProperty({ format: 'uuid' })
+  id!: string;
+
+  @ApiProperty()
+  fullName!: string;
 }
 
 export class CurrentDiagnosisResponseDto {

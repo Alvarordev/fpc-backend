@@ -45,6 +45,7 @@ import {
   PatientDocumentResponseDto,
 } from './dto/patient-document-response.dto';
 import { PatientDocumentsService } from './patient-documents.service';
+import { PatientWrite } from '../access/patient-write.decorator';
 
 const WRITE = [UserRole.ADMIN, UserRole.FOUNDATION, UserRole.AGENT];
 const MAX_FILE_BYTES = 10_485_760;
@@ -55,6 +56,7 @@ const MAX_FILE_BYTES = 10_485_760;
 export class PatientDocumentsController {
   constructor(private readonly service: PatientDocumentsService) {}
 
+  @PatientWrite({ param: 'patientId' })
   @Post()
   @Roles(...WRITE)
   @UseInterceptors(
@@ -163,6 +165,7 @@ export class PatientDocumentsController {
     });
   }
 
+  @PatientWrite({ param: 'patientId' })
   @Patch(':documentId/archive')
   @Roles(...WRITE)
   @ApiOperation({ summary: 'Archive a patient document' })

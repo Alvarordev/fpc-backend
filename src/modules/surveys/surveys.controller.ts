@@ -26,6 +26,7 @@ import {
   SurveyScriptResponseDto,
 } from './dto/survey-response.dto';
 import { SurveysService } from './surveys.service';
+import { PatientWrite } from '../patients/access/patient-write.decorator';
 
 const WRITE = [UserRole.ADMIN, UserRole.FOUNDATION, UserRole.AGENT];
 
@@ -36,6 +37,7 @@ const WRITE = [UserRole.ADMIN, UserRole.FOUNDATION, UserRole.AGENT];
 export class SurveysController {
   constructor(private readonly service: SurveysService) {}
 
+  @PatientWrite({ body: 'patientId' })
   @Post()
   @Roles(...WRITE)
   @ApiOperation({ summary: 'Record a satisfaction survey answer (1–5)' })

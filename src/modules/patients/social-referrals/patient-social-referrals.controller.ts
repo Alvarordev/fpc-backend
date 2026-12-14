@@ -26,6 +26,7 @@ import { CreatePatientSocialReferralDto } from './dto/create-patient-social-refe
 import { CreatePatientSocialReferralUpdateDto } from './dto/create-patient-social-referral-update.dto';
 import { PatientSocialReferralResponseDto } from './dto/patient-social-referral-response.dto';
 import { PatientSocialReferralsService } from './patient-social-referrals.service';
+import { PatientWrite } from '../access/patient-write.decorator';
 
 const READ = [
   UserRole.ADMIN,
@@ -41,6 +42,7 @@ const WRITE = [UserRole.ADMIN, UserRole.FOUNDATION, UserRole.AGENT];
 export class PatientSocialReferralsController {
   constructor(private readonly service: PatientSocialReferralsService) {}
 
+  @PatientWrite({ param: 'patientId' })
   @Post()
   @Roles(...WRITE)
   @ApiOperation({ summary: 'Open a social referral for a patient' })
@@ -60,6 +62,7 @@ export class PatientSocialReferralsController {
     );
   }
 
+  @PatientWrite({ param: 'patientId' })
   @Post(':referralId/updates')
   @Roles(...WRITE)
   @ApiOperation({ summary: 'Record the outcome of a social referral' })

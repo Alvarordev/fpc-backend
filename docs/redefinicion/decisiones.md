@@ -385,6 +385,7 @@ Correcciones respecto al código actual (el resto de permisos existentes se mant
 | R-12 | Exportación | ADMIN, FOUNDATION, con registro |
 | R-13 | Endpoints sin rol explícito | VOLUNTEER solo accede a fundación (contactos) y a lo de sus sesiones; el resto exige rol |
 | R-14 | Gestionar voluntarios | ADMIN y FOUNDATION |
+| R-15 | Cambios en un paciente (2026-12-14) | Solo el **agente responsable**: el del seguimiento del último enrolamiento (en carga histórica, el agente asignado ahí). Otro agente solo lee, salvo que fundación le haya reasignado un seguimiento pendiente del paciente o el cambio se registre en un seguimiento suyo. La reasignación no cambia al responsable. ADMIN y FOUNDATION editan todo. Paciente nunca enrolado: sin restricción |
 
 ## 18. Pendientes
 

@@ -18,6 +18,7 @@ import { Roles } from '../../../../shared/decorators/roles.decorator';
 import { CreatePatientHealthBackgroundAssessmentDto } from './dto/create-patient-health-background-assessment.dto';
 import { PatientHealthBackgroundAssessmentResponseDto } from './dto/patient-health-background-assessment-response.dto';
 import { PatientHealthBackgroundAssessmentsService } from './patient-health-background-assessments.service';
+import { PatientWrite } from '../../access/patient-write.decorator';
 
 const READ = [
   UserRole.ADMIN,
@@ -35,6 +36,7 @@ export class PatientHealthBackgroundAssessmentsController {
     private readonly service: PatientHealthBackgroundAssessmentsService,
   ) {}
 
+  @PatientWrite({ param: 'patientId' })
   @Post()
   @Roles(...WRITE)
   @ApiOperation({ summary: 'Record a patient health background assessment' })
