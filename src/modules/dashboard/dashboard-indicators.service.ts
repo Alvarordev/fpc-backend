@@ -583,7 +583,7 @@ export class DashboardIndicatorsService {
         effectiveCalls:
           'Llamadas en las que se contactó a la persona. Incluye las llamadas de orientación.',
         orientationCalls:
-          'Llamadas efectivas a prospectos (aún no inscritos) cuyo seguimiento terminó en una derivación a FISSAL, SUSALUD u otra institución.',
+          'Orientaciones telefónicas a prospectos, incluidas las derivaciones institucionales de seguimientos anteriores.',
         unansweredCalls:
           'Llamadas en las que no contestaron. No incluye WhatsApp.',
         otherFailedCalls:
@@ -595,7 +595,7 @@ export class DashboardIndicatorsService {
         effectiveFollowUpMessages:
           'Seguimientos por WhatsApp en los que se contactó a la persona, sin contar los de orientación.',
         orientationMessages:
-          'Seguimientos por WhatsApp con contacto a prospectos derivados a FISSAL, SUSALUD u otra institución.',
+          'Orientaciones por WhatsApp a prospectos, incluidas las derivaciones institucionales anteriores.',
         ineffectiveMessages:
           'Seguimientos por WhatsApp sin contacto: mensajes sin respuesta y llamadas de WhatsApp no contestadas (se registran en el mismo canal).',
       },
@@ -1564,6 +1564,19 @@ export class DashboardIndicatorsService {
           AND attempt.channel IN ('CALL', 'VIDEO_CALL', 'WHATSAPP')
           AND patient.role = 'PATIENT'
           ${agent}
+          ${this.filterPredicate(p, query, { skipAgent: true })}
+        UNION ALL
+        SELECT coalesce(prospect.patient_id,prospect.id), interaction.channel,
+          CASE WHEN interaction.outcome IN ('NO_ANSWER','WRONG_NUMBER','REJECTED')
+            THEN interaction.outcome ELSE 'CONTACTED' END,
+          interaction.occurred_at, interaction.outcome='ORIENTATION'
+        FROM prospect_interactions interaction
+        JOIN prospects prospect ON prospect.id=interaction.prospect_id
+        LEFT JOIN patients patient ON patient.id=prospect.patient_id
+        LEFT JOIN patient_details details ON details.patient_id=patient.id
+        WHERE interaction.occurred_at >= ${p.from} AND interaction.occurred_at < ${p.to}
+          AND interaction.channel IN ('CALL','VIDEO_CALL','WHATSAPP')
+          ${query.agentId ? `AND interaction.agent_id = ${p.add(query.agentId, 'uuid')}` : ''}
           ${this.filterPredicate(p, query, { skipAgent: true })}
       )
     `;

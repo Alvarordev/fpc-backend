@@ -1,3 +1,4 @@
+import { linkEnrollment } from '../prospects/prospect-workflow';
 import { patientDniConflict } from '../patients/patient-dni-conflict';
 import {
   DECEASED_NO_REENROLLMENT,
@@ -266,6 +267,12 @@ export class EnrollmentsService {
       patient.role = PatientRole.PATIENT;
       patient.status = PatientStatus.ENROLLED;
       await manager.getRepository(Patient).save(patient);
+      await linkEnrollment(
+        manager,
+        patient,
+        userId,
+        'prospectReferralId' in input ? input.prospectReferralId : undefined,
+      );
 
       let companion: Companion | null = null;
       if (hasCompanion) {

@@ -60,7 +60,7 @@ export class HistoricalEnrollmentFollowUpDto {
 
 export class CreateHistoricalEnrollmentDto extends OmitType(
   CreateEnrollmentDto,
-  ['followUp', 'patient'] as const,
+  ['followUp', 'patient', 'prospectReferralId'] as const,
 ) {
   @ApiPropertyOptional({ type: CreateHistoricalPatientDto })
   @IsOptional()

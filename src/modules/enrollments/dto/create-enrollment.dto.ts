@@ -183,6 +183,7 @@ export class EnrollmentPatientDto extends OmitType(CreatePatientDto, [
 }
 
 export class CreateEnrollmentDto {
+  @IsOptional() @IsUUID() prospectReferralId?: string;
   @IsOptional() @IsUUID() patientId?: string;
   @ApiPropertyOptional({
     type: EnrollmentPatientDto,
