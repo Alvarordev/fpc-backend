@@ -24,7 +24,7 @@ import * as Joi from 'joi';
 import { Public } from '../../shared/decorators/public.decorator';
 import {
   correction,
-  failure,
+  rejection,
   parse,
   revisionSchema,
   validateReferral,
@@ -52,12 +52,10 @@ export class CampaignGuard implements CanActivate {
 @Catch()
 class CampaignErrors {
   catch(e: unknown, host: ArgumentsHost) {
-    const error = failure(e);
-    host
-      .switchToHttp()
-      .getResponse<Response>()
-      .status(error.status)
-      .json(error);
+    const http = host.switchToHttp();
+    const req = http.getRequest<Request>();
+    const error = rejection(e, req.method + ' ' + req.path, req.body);
+    http.getResponse<Response>().status(error.status).json(error);
   }
 }
 
@@ -108,7 +106,10 @@ export class CampaignsController {
       try {
         results.push({ index, ...(await this.create(item)) });
       } catch (e) {
-        results.push({ index, ...failure(e) });
+        results.push({
+          index,
+          ...rejection(e, 'POST /referrals/batch', item, index),
+        });
       }
     }
     return { results };

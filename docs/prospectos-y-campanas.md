@@ -80,6 +80,21 @@ Estados posibles: `RECEIVED`, `IN_CONTACT`, `NOT_ENROLLED`, `ENROLLED`, `ALREADY
 
 Los errores incluyen `code`, `message`, `retryable` y, cuando aplica, `errors` con campo y motivo. Corregir 400, revisar credencial para 401, reconciliar 404 o 409 y reintentar ante indisponibilidad 503 o caída de red. En lotes revisar cada resultado aunque el HTTP general sea 200.
 
+| Código | HTTP | Cuándo | Qué hacer |
+| --- | --- | --- | --- |
+| `VALIDATION_ERROR` | 400 | Falta un campo o tiene un valor inválido. `errors` indica cada campo y el motivo. | Corregir los datos y reenviar. |
+| `UNAUTHORIZED` | 401 | Credencial ausente o inválida. | Revisar el token. |
+| `NOT_FOUND` | 404 | La derivación o la ruta no existen. | Reconciliar. |
+| `DUPLICATE` | 409 | Misma `externalReferralId` con contenido distinto. | No reenviar. Consultar la derivación original. |
+| `AMBIGUOUS_IDENTITY` | 409 | Los datos coinciden con más de una persona o con un documento distinto. | Tratar como no entregada. Requiere conciliación en SEPA. |
+| `REVIEW_REQUIRED` | 409 | La persona figura fallecida o inactiva. | Tratar como no entregada. Requiere revisión en SEPA. |
+| `STALE` | 409 | La `revision` enviada está desactualizada. | Leer la derivación y reintentar. |
+| `CLOSED`, `NOT_REOPENABLE`, `CORRECTION_REQUIRED`, `VERIFIED_CONTACT` | 409 | La derivación ya no admite esa modificación. | No reintentar. |
+| `RATE_LIMITED` | 429 | Demasiadas solicitudes. | Reintentar con espera. |
+| `UNAVAILABLE` | 503 | SEPA no está disponible o falló de forma inesperada. | Reintentar con la misma clave. |
+
+Los rechazos **no se guardan en el CRM de SEPA**. Quedan solo en el registro del servicio, con el código, la ruta y los identificadores de origen (`externalReferralId`, campaña y participante), sin nombre, teléfono, documento ni credenciales. Un rechazo `AMBIGUOUS_IDENTITY` o `REVIEW_REQUIRED` no crea ninguna ficha en SEPA, así que Campañas debe conservarlo como no entregado y gestionarlo con el equipo de SEPA.
+
 ## Entrega y validación
 
 Aplicar primero la migración del backend y después desplegar la interfaz. La migración conserva las fichas sin enrolar y enlaza sus contactos. La reversión elimina las nuevas tablas y requiere respaldo si ya hubo operaciones.

@@ -970,6 +970,26 @@ components:
             - false
         code:
           type: string
+          description: >-
+            Código estable del error. Programa la lógica contra este valor y no
+            contra el texto de `message`. Ante un código desconocido, usa
+            `retryable`.
+          enum:
+            - VALIDATION_ERROR
+            - UNAUTHORIZED
+            - FORBIDDEN
+            - NOT_FOUND
+            - CONFLICT
+            - RATE_LIMITED
+            - UNAVAILABLE
+            - DUPLICATE
+            - AMBIGUOUS_IDENTITY
+            - REVIEW_REQUIRED
+            - STALE
+            - CLOSED
+            - VERIFIED_CONTACT
+            - NOT_REOPENABLE
+            - CORRECTION_REQUIRED
         message:
           type: string
         retryable:
