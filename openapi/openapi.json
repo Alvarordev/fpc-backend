@@ -11196,6 +11196,204 @@
         ]
       }
     },
+    "/historical-records/alerts": {
+      "post": {
+        "description": "Registra una alerta con la fecha del hecho original. No envía correos ni webhooks.",
+        "operationId": "HistoricalRecordsController_createAlert",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateHistoricalAlertDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AlertResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The date is in the future, the follow-up is not the patient's, or the category is not in the catalog",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "JWT missing, invalid, or expired"
+          },
+          "403": {
+            "description": "Only administrators may load history"
+          },
+          "404": {
+            "description": "A referenced record was not found"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Create a historical alert",
+        "tags": [
+          "historical-records"
+        ]
+      }
+    },
+    "/historical-records/alerts/{id}": {
+      "patch": {
+        "operationId": "HistoricalRecordsController_updateAlert",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateHistoricalAlertDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AlertResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The alert is not historical or the update is invalid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "JWT missing, invalid, or expired"
+          },
+          "403": {
+            "description": "Only administrators may load history"
+          },
+          "404": {
+            "description": "No se encontró la alerta."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Update the data of a historical alert",
+        "tags": [
+          "historical-records"
+        ]
+      }
+    },
+    "/historical-records/alerts/{id}/events": {
+      "post": {
+        "description": "Comenta, pasa a revisión, deriva o resuelve la alerta con la fecha en que ocurrió. Cada avance debe ser de la misma fecha o posterior al último.",
+        "operationId": "HistoricalRecordsController_addAlertEvent",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateHistoricalAlertEventDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AlertResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The alert is not historical, the date is invalid, or a required field is missing",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "JWT missing, invalid, or expired"
+          },
+          "403": {
+            "description": "Only administrators may load history"
+          },
+          "404": {
+            "description": "No se encontró la alerta."
+          },
+          "409": {
+            "description": "La alerta ya está resuelta o ya está en revisión.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Register a dated update on a historical alert",
+        "tags": [
+          "historical-records"
+        ]
+      }
+    },
     "/patients/{patientId}/treatments/{treatmentId}": {
       "delete": {
         "description": "Deletes the treatment and its medications; documents lose the link. If it was the current version of its series, the latest remaining version becomes current.",
@@ -13533,6 +13731,10 @@
             "type": "string",
             "nullable": true
           },
+          "isHistorical": {
+            "type": "boolean",
+            "description": "Registrada desde la carga histórica: createdAt es la fecha del hecho original."
+          },
           "createdAt": {
             "format": "date-time",
             "type": "string"
@@ -13570,6 +13772,7 @@
           "resolvedAt",
           "resolvedByUserId",
           "resolvedByName",
+          "isHistorical",
           "createdAt",
           "updatedAt"
         ]
@@ -27205,6 +27408,140 @@
             "nullable": true
           }
         }
+      },
+      "CreateHistoricalAlertDto": {
+        "type": "object",
+        "properties": {
+          "subjectPatientId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "followUpId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Seguimiento del paciente en el que se reportó la alerta"
+          },
+          "agentId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Agente que reportó la alerta en su momento"
+          },
+          "healthCenterId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "reportedOn": {
+            "type": "string",
+            "format": "date",
+            "description": "Día en que se reportó la alerta (no puede ser futuro)"
+          },
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "severity": {
+            "enum": [
+              "HIGH",
+              "MEDIUM",
+              "LOW"
+            ],
+            "type": "string"
+          },
+          "category": {
+            "type": "string",
+            "maxLength": 100,
+            "description": "Code from the alert_category catalog. Defaults to GENERAL."
+          },
+          "patientContext": {
+            "type": "string",
+            "maxLength": 2000,
+            "description": "Contexto del paciente. Interno: nunca va en correos."
+          }
+        },
+        "required": [
+          "subjectPatientId",
+          "followUpId",
+          "agentId",
+          "healthCenterId",
+          "reportedOn",
+          "title",
+          "description"
+        ]
+      },
+      "UpdateHistoricalAlertDto": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "healthCenterId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "agentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "reportedOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "severity": {
+            "enum": [
+              "HIGH",
+              "MEDIUM",
+              "LOW"
+            ],
+            "type": "string"
+          },
+          "category": {
+            "type": "string",
+            "maxLength": 100,
+            "description": "Code from the alert_category catalog"
+          },
+          "patientContext": {
+            "type": "string",
+            "maxLength": 2000
+          }
+        }
+      },
+      "CreateHistoricalAlertEventDto": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "enum": [
+              "COMMENT",
+              "REVIEW",
+              "DERIVE",
+              "RESOLVE"
+            ],
+            "type": "string",
+            "description": "COMMENT agrega un avance; REVIEW pasa a revisión; DERIVE deriva a una entidad; RESOLVE cierra la alerta."
+          },
+          "occurredOn": {
+            "type": "string",
+            "format": "date",
+            "description": "Día en que ocurrió el avance. No puede ser futuro ni anterior al último avance."
+          },
+          "notes": {
+            "type": "string",
+            "description": "Texto del avance (COMMENT), nota de la derivación (DERIVE) o procedimiento de la resolución (RESOLVE). Obligatorio en esas tres acciones."
+          },
+          "entityCode": {
+            "type": "string",
+            "maxLength": 100,
+            "description": "Code from the alert_derivation_entity catalog (DERIVE)"
+          }
+        },
+        "required": [
+          "action",
+          "occurredOn"
+        ]
       },
       "CreatePatientNonOncologicalFollowUpDto": {
         "type": "object",

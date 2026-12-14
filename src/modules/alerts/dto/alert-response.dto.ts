@@ -50,6 +50,11 @@ export class AlertResponseDto {
   @ApiProperty({ format: 'uuid', nullable: true })
   resolvedByUserId!: string | null;
   @ApiProperty({ nullable: true }) resolvedByName!: string | null;
+  @ApiProperty({
+    description:
+      'Registrada desde la carga histórica: createdAt es la fecha del hecho original.',
+  })
+  isHistorical!: boolean;
   @ApiProperty({ format: 'date-time' }) createdAt!: Date;
   @ApiProperty({ format: 'date-time' }) updatedAt!: Date;
 }

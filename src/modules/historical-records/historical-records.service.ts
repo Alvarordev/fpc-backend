@@ -3,6 +3,7 @@ import { DataSource } from 'typeorm';
 import { Enrollment } from '../../database/entities/enrollment.entity';
 import { FollowUpPurpose } from '../../database/entities/follow-up.enums';
 import { User } from '../../database/entities/user.entity';
+import { HistoricalAlertsService } from '../alerts/historical-alerts.service';
 import { EnrollmentsService } from '../enrollments/enrollments.service';
 import { FollowUpsService } from '../follow-ups/follow-ups.service';
 import { PatientAddressesService } from '../patients/addresses/patient-addresses.service';
@@ -31,6 +32,11 @@ import {
   CreateHistoricalReminderDto,
   UpdateHistoricalReminderDto,
 } from './dto/create-historical-reminder.dto';
+import {
+  CreateHistoricalAlertDto,
+  CreateHistoricalAlertEventDto,
+  UpdateHistoricalAlertDto,
+} from './dto/historical-alert.dto';
 import { UpdateHistoricalPsychooncologyAppointmentDto } from './dto/update-historical-psychooncology-appointment.dto';
 import {
   attachHistoricalClinicalData,
@@ -50,6 +56,7 @@ export class HistoricalRecordsService {
     private readonly reminders: RemindersService,
     private readonly medicalAppointments: PatientMedicalAppointmentsService,
     private readonly psychooncologyAppointments: PsychooncologyAppointmentsService,
+    private readonly alerts: HistoricalAlertsService,
     patients: PatientsService,
     diagnoses: PatientDiagnosesService,
     treatments: PatientTreatmentsService,
@@ -232,5 +239,17 @@ export class HistoricalRecordsService {
     user: User,
   ) {
     return this.psychooncologyAppointments.updateHistorical(id, input, user.id);
+  }
+
+  createAlert(input: CreateHistoricalAlertDto, user: User) {
+    return this.alerts.create(input, user);
+  }
+
+  updateAlert(id: string, input: UpdateHistoricalAlertDto, user: User) {
+    return this.alerts.update(id, input, user);
+  }
+
+  addAlertEvent(id: string, input: CreateHistoricalAlertEventDto, user: User) {
+    return this.alerts.addEvent(id, input, user);
   }
 }

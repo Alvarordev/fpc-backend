@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { AlertsModule } from '../alerts/alerts.module';
 import { EnrollmentsModule } from '../enrollments/enrollments.module';
 import { FollowUpsModule } from '../follow-ups/follow-ups.module';
 import { PatientsModule } from '../patients/patients.module';
@@ -9,6 +10,7 @@ import { HistoricalRecordsService } from './historical-records.service';
 
 @Module({
   imports: [
+    AlertsModule,
     EnrollmentsModule,
     FollowUpsModule,
     RemindersModule,
