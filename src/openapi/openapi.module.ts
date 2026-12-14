@@ -1,3 +1,5 @@
+import { ProspectsController } from '../modules/prospects/prospects.controller';
+import { ProspectsService } from '../modules/prospects/prospects.service';
 import { Module } from '@nestjs/common';
 import { ThrottlerModule } from '@nestjs/throttler';
 import { AgentsController } from '../modules/agents/agents.controller';
@@ -119,6 +121,7 @@ import { SupportTicketsService } from '../modules/support-tickets/support-ticket
     HealthController,
     MedicalAppointmentsController,
     PatientsController,
+    ProspectsController,
     PatientDiagnosesController,
     PatientInsuranceController,
     PatientMedicalAppointmentsController,
@@ -175,6 +178,7 @@ import { SupportTicketsService } from '../modules/support-tickets/support-ticket
     { provide: MedicalAppointmentsService, useValue: {} },
     { provide: UsersService, useValue: {} },
     { provide: PatientsService, useValue: {} },
+    { provide: ProspectsService, useValue: {} },
     { provide: PatientTimelineService, useValue: {} },
     { provide: PatientDiagnosesService, useValue: {} },
     { provide: PatientInsuranceService, useValue: {} },

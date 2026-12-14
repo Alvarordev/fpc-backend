@@ -1,0 +1,1102 @@
+openapi: 3.0.3
+info:
+  title: SEPA · API externa de Campañas
+  version: 1.0.0
+  description: >-
+    Contrato de integración de SEPA. Solo servidor a servidor mediante HTTPS. El
+    titular de la evidencia firmada es Campañas.
+servers:
+  - url: /api/v1/integrations/campaigns
+security:
+  - ServiceBearer: []
+paths:
+  /referrals:
+    post:
+      operationId: createReferral
+      summary: Registrar o recuperar el recibo inicial
+      responses:
+        '200':
+          description: Operación procesada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Receipt'
+        '400':
+          description: Validación
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Credencial no válida
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Sin permiso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Referencia inexistente
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflicto de identidad, operación o revisión
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Límite de solicitudes
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Servicio no disponible
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Referral'
+  /referrals/validate:
+    post:
+      operationId: validateReferral
+      summary: Validar campos sin resolver identidad ni guardar
+      responses:
+        '200':
+          description: Operación procesada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Valid'
+        '400':
+          description: Validación
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Credencial no válida
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Sin permiso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Referencia inexistente
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflicto de identidad, operación o revisión
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Límite de solicitudes
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Servicio no disponible
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Referral'
+  /referrals/batch:
+    post:
+      operationId: batchReferrals
+      summary: Procesar entre 1 y 50 solicitudes independientes. Revisar cada índice incluso con HTTP 200
+      responses:
+        '200':
+          description: Operación procesada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Results'
+        '400':
+          description: Validación
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Credencial no válida
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Sin permiso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Referencia inexistente
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflicto de identidad, operación o revisión
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Límite de solicitudes
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Servicio no disponible
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Batch'
+  /referrals/changes:
+    get:
+      operationId: getChanges
+      summary: Leer revisiones posteriores al cursor y guardar el cursor solo al confirmar la página
+      responses:
+        '200':
+          description: Operación procesada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Page'
+        '400':
+          description: Validación
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Credencial no válida
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Sin permiso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Referencia inexistente
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflicto de identidad, operación o revisión
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Límite de solicitudes
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Servicio no disponible
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      parameters:
+        - name: cursor
+          in: query
+          schema:
+            type: string
+            pattern: ^[0-9]{1,19}$
+            default: '0'
+  /referrals/{id}:
+    get:
+      operationId: getReferral
+      summary: Consultar estado vigente
+      responses:
+        '200':
+          description: Operación procesada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Summary'
+        '400':
+          description: Validación
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Credencial no válida
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Sin permiso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Referencia inexistente
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflicto de identidad, operación o revisión
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Límite de solicitudes
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Servicio no disponible
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: UUID de la derivación en SEPA
+          schema:
+            type: string
+            format: uuid
+  /referrals/{id}/contact:
+    patch:
+      operationId: correctContact
+      summary: Corregir el teléfono de origen salvo contacto verificado en SEPA
+      responses:
+        '200':
+          description: Operación procesada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Summary'
+        '400':
+          description: Validación
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Credencial no válida
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Sin permiso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Referencia inexistente
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflicto de identidad, operación o revisión
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Límite de solicitudes
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Servicio no disponible
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Contact'
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: UUID de la derivación en SEPA
+          schema:
+            type: string
+            format: uuid
+  /referrals/{id}/reopen:
+    post:
+      operationId: reopenReferral
+      summary: Reabrir tras un cierre INVALID_DATA y posterior corrección
+      responses:
+        '200':
+          description: Operación procesada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Summary'
+        '400':
+          description: Validación
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Credencial no válida
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Sin permiso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Referencia inexistente
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflicto de identidad, operación o revisión
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Límite de solicitudes
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Servicio no disponible
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Decision'
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: UUID de la derivación en SEPA
+          schema:
+            type: string
+            format: uuid
+  /referrals/{id}/cancel:
+    post:
+      operationId: cancelReferral
+      summary: Anular solo la derivación indicada
+      responses:
+        '200':
+          description: Operación procesada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Summary'
+        '400':
+          description: Validación
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Credencial no válida
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Sin permiso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Referencia inexistente
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflicto de identidad, operación o revisión
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Límite de solicitudes
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Servicio no disponible
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Decision'
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: UUID de la derivación en SEPA
+          schema:
+            type: string
+            format: uuid
+  /health:
+    get:
+      operationId: health
+      summary: Comprobar servicio y base de datos
+      responses:
+        '200':
+          description: Operación procesada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Health'
+        '400':
+          description: Validación
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Credencial no válida
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Sin permiso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Referencia inexistente
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflicto de identidad, operación o revisión
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Límite de solicitudes
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Servicio no disponible
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /catalogs:
+    get:
+      operationId: catalogs
+      summary: Consultar estados y motivos de cierre
+      responses:
+        '200':
+          description: Operación procesada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Catalogs'
+        '400':
+          description: Validación
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Credencial no válida
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Sin permiso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Referencia inexistente
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflicto de identidad, operación o revisión
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Límite de solicitudes
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Servicio no disponible
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+components:
+  securitySchemes:
+    ServiceBearer:
+      type: http
+      scheme: bearer
+      description: Credencial de servicio distinta del JWT de usuarios.
+  schemas:
+    Status:
+      type: string
+      enum:
+        - RECEIVED
+        - IN_CONTACT
+        - NOT_ENROLLED
+        - ENROLLED
+        - ALREADY_ENROLLED
+        - CANCELLED
+    ClosureReason:
+      type: string
+      enum:
+        - DECLINED
+        - UNREACHABLE
+        - INVALID_DATA
+        - NOT_ELIGIBLE
+        - ORIENTATION_ONLY
+        - DO_NOT_CONTACT
+        - REFERRED_ELSEWHERE
+        - OTHER
+    Referral:
+      type: object
+      required:
+        - externalReferralId
+        - participant
+        - campaign
+        - screening
+        - consent
+        - referredBy
+        - referredAt
+      properties:
+        externalReferralId:
+          type: string
+          minLength: 1
+          maxLength: 255
+          description: Único y estable. Repetir la misma clave y contenido devuelve el recibo inicial.
+        participant:
+          type: object
+          required:
+            - id
+            - fullName
+            - phone
+          properties:
+            id:
+              type: string
+              minLength: 1
+              maxLength: 255
+            fullName:
+              type: string
+              minLength: 1
+              maxLength: 255
+            phone:
+              type: string
+              pattern: ^(?:[+]51)?9[0-9]{8}$
+            documentType:
+              type: string
+              enum:
+                - DNI
+                - CE
+                - CPP
+            documentNumber:
+              type: string
+              pattern: ^[0-9]{8,9}$
+          additionalProperties: false
+          oneOf:
+            - not:
+                anyOf:
+                  - required:
+                      - documentType
+                  - required:
+                      - documentNumber
+            - required:
+                - documentType
+                - documentNumber
+              properties:
+                documentType:
+                  type: string
+                  enum:
+                    - DNI
+                documentNumber:
+                  type: string
+                  pattern: ^[0-9]{8}$
+            - required:
+                - documentType
+                - documentNumber
+              properties:
+                documentType:
+                  type: string
+                  enum:
+                    - CE
+                    - CPP
+                documentNumber:
+                  type: string
+                  pattern: ^[0-9]{9}$
+        campaign:
+          type: object
+          required:
+            - id
+            - name
+          properties:
+            id:
+              type: string
+              minLength: 1
+              maxLength: 255
+            name:
+              type: string
+              minLength: 1
+              maxLength: 255
+            healthCenter:
+              type: string
+              minLength: 1
+              maxLength: 255
+          additionalProperties: false
+        screening:
+          type: object
+          required:
+            - type
+            - result
+          properties:
+            type:
+              type: string
+              minLength: 1
+              maxLength: 255
+            result:
+              type: string
+              minLength: 1
+              maxLength: 255
+            performedAt:
+              oneOf:
+                - type: string
+                  format: date
+                - type: string
+                  format: date-time
+            priority:
+              type: string
+              minLength: 1
+              maxLength: 255
+            notes:
+              type: string
+              minLength: 1
+              maxLength: 4000
+          additionalProperties: false
+        consent:
+          type: object
+          required:
+            - granted
+            - version
+            - signedAt
+            - evidenceId
+          properties:
+            granted:
+              type: boolean
+              enum:
+                - true
+            version:
+              type: string
+              minLength: 1
+              maxLength: 255
+            signedAt:
+              type: string
+              format: date-time
+              description: Con zona, anterior o igual a referredAt.
+            evidenceId:
+              type: string
+              minLength: 1
+              maxLength: 255
+          additionalProperties: false
+        referredBy:
+          type: object
+          required:
+            - id
+          properties:
+            id:
+              type: string
+              minLength: 1
+              maxLength: 255
+            name:
+              type: string
+              minLength: 1
+              maxLength: 255
+          additionalProperties: false
+        referredAt:
+          type: string
+          format: date-time
+          description: Con zona y sin fecha futura.
+      additionalProperties: false
+    Receipt:
+      type: object
+      required:
+        - accepted
+        - result
+        - prospectId
+        - referralId
+        - status
+        - url
+      properties:
+        accepted:
+          type: boolean
+          enum:
+            - true
+        result:
+          type: string
+          enum:
+            - CREATED
+            - EXISTING_PROSPECT
+            - ALREADY_ENROLLED
+        prospectId:
+          type: string
+          format: uuid
+        referralId:
+          type: string
+          format: uuid
+        status:
+          $ref: '#/components/schemas/Status'
+        url:
+          type: string
+          description: Ruta relativa al portal de SEPA. Requiere sesión interna.
+    Summary:
+      type: object
+      required:
+        - prospectId
+        - referralId
+        - status
+        - url
+        - externalCampaignId
+        - externalParticipantId
+        - externalReferralId
+        - revision
+        - activePatient
+        - closureReason
+        - contactAttempts
+        - lastContactAttemptAt
+        - receivedAt
+        - firstContactAt
+        - enrolledAt
+        - closedAt
+        - history
+        - updatedAt
+        - fieldUpdatedAt
+        - updatedByAction
+      properties:
+        prospectId:
+          type: string
+          format: uuid
+        referralId:
+          type: string
+          format: uuid
+        status:
+          $ref: '#/components/schemas/Status'
+        url:
+          type: string
+          description: Ruta relativa al portal de SEPA. Requiere sesión interna.
+        externalCampaignId:
+          type: string
+          minLength: 1
+          maxLength: 255
+        externalParticipantId:
+          type: string
+          minLength: 1
+          maxLength: 255
+        externalReferralId:
+          type: string
+          minLength: 1
+          maxLength: 255
+        revision:
+          type: string
+          pattern: ^[0-9]{1,19}$
+        activePatient:
+          type: boolean
+        closureReason:
+          type: string
+          enum:
+            - DECLINED
+            - UNREACHABLE
+            - INVALID_DATA
+            - NOT_ELIGIBLE
+            - ORIENTATION_ONLY
+            - DO_NOT_CONTACT
+            - REFERRED_ELSEWHERE
+            - OTHER
+            - null
+          nullable: true
+        contactAttempts:
+          type: integer
+          minimum: 0
+        lastContactAttemptAt:
+          type: string
+          format: date-time
+          nullable: true
+        receivedAt:
+          type: string
+          format: date-time
+        firstContactAt:
+          type: string
+          format: date-time
+          nullable: true
+        enrolledAt:
+          type: string
+          format: date-time
+          nullable: true
+        closedAt:
+          type: string
+          format: date-time
+          nullable: true
+        history:
+          type: array
+          items:
+            type: object
+            required:
+              - status
+              - at
+            properties:
+              status:
+                $ref: '#/components/schemas/Status'
+              at:
+                type: string
+                format: date-time
+          nullable: true
+        updatedAt:
+          type: string
+          format: date-time
+        fieldUpdatedAt:
+          type: object
+          additionalProperties:
+            type: string
+            format: date-time
+            nullable: true
+        updatedByAction:
+          type: object
+          additionalProperties:
+            type: string
+            format: date-time
+            nullable: true
+    Error:
+      type: object
+      required:
+        - code
+        - message
+        - retryable
+      properties:
+        status:
+          type: integer
+        accepted:
+          type: boolean
+          enum:
+            - false
+        code:
+          type: string
+        message:
+          type: string
+        retryable:
+          type: boolean
+        errors:
+          type: array
+          items:
+            type: object
+            required:
+              - field
+              - message
+            properties:
+              field:
+                type: string
+              message:
+                type: string
+    Batch:
+      type: object
+      required:
+        - items
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Referral'
+          minItems: 1
+          maxItems: 50
+      additionalProperties: false
+    Results:
+      type: object
+      required:
+        - results
+      properties:
+        results:
+          type: array
+          items:
+            allOf:
+              - type: object
+                required:
+                  - index
+                properties:
+                  index:
+                    type: integer
+                    minimum: 0
+                    maximum: 49
+              - oneOf:
+                  - $ref: '#/components/schemas/Receipt'
+                  - $ref: '#/components/schemas/Error'
+    Page:
+      type: object
+      required:
+        - items
+        - nextCursor
+        - hasMore
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Summary'
+          maxItems: 100
+        nextCursor:
+          type: string
+          pattern: ^[0-9]{1,19}$
+        hasMore:
+          type: boolean
+    Contact:
+      type: object
+      required:
+        - actorId
+        - revision
+        - phone
+      properties:
+        actorId:
+          type: string
+          minLength: 1
+          maxLength: 255
+        revision:
+          type: string
+          pattern: ^[0-9]{1,19}$
+        phone:
+          type: string
+          pattern: ^(?:[+]51)?9[0-9]{8}$
+      additionalProperties: false
+    Decision:
+      type: object
+      required:
+        - actorId
+        - revision
+        - reason
+      properties:
+        actorId:
+          type: string
+          minLength: 1
+          maxLength: 255
+        revision:
+          type: string
+          pattern: ^[0-9]{1,19}$
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 255
+      additionalProperties: false
+    Health:
+      type: object
+      required:
+        - available
+      properties:
+        available:
+          type: boolean
+    Catalogs:
+      type: object
+      required:
+        - statuses
+        - closureReasons
+      properties:
+        statuses:
+          type: array
+          items:
+            $ref: '#/components/schemas/Status'
+        closureReasons:
+          type: array
+          items:
+            $ref: '#/components/schemas/ClosureReason'
+    Valid:
+      type: object
+      required:
+        - valid
+      properties:
+        valid:
+          type: boolean

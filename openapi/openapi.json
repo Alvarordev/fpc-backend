@@ -6275,6 +6275,266 @@
         ]
       }
     },
+    "/prospects": {
+      "get": {
+        "operationId": "ProspectsController_list",
+        "parameters": [
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 150,
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 50,
+              "type": "string"
+            }
+          },
+          {
+            "name": "source",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 150,
+              "type": "string"
+            }
+          },
+          {
+            "name": "reason",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 50,
+              "type": "string"
+            }
+          },
+          {
+            "name": "date",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "agentId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "pending",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "all",
+                "mine"
+              ]
+            }
+          },
+          {
+            "name": "offset",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 0,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProspectPage"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Prospects"
+        ]
+      },
+      "post": {
+        "operationId": "ProspectsController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewProspect"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProspectKey"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Prospects"
+        ]
+      }
+    },
+    "/prospects/{id}": {
+      "get": {
+        "operationId": "ProspectsController_detail",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProspectDetail"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Prospects"
+        ]
+      }
+    },
+    "/prospects/{id}/referrals": {
+      "post": {
+        "operationId": "ProspectsController_add",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddReferral"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProspectKey"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Prospects"
+        ]
+      }
+    },
+    "/prospects/{id}/actions": {
+      "post": {
+        "operationId": "ProspectsController_act",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProspectAction"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProspectKey"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Prospects"
+        ]
+      }
+    },
     "/patients/{patientId}/diagnoses": {
       "post": {
         "description": "PARALLEL adds a new active diagnosis. REPLACE retires only the active diagnosis identified by replacementDiagnosisId and adds the new diagnosis as active.",
@@ -16469,6 +16729,10 @@
             "type": "string",
             "nullable": true
           },
+          "prospectReferralId": {
+            "type": "string",
+            "format": "uuid"
+          },
           "patientId": {
             "type": "string",
             "format": "uuid"
@@ -21301,6 +21565,600 @@
         },
         "required": [
           "reason"
+        ]
+      },
+      "ProspectRow": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "version": {
+            "type": "number"
+          },
+          "status": {
+            "type": "string"
+          },
+          "full_name": {
+            "type": "string"
+          },
+          "phone": {
+            "type": "string",
+            "nullable": true
+          },
+          "agent_id": {
+            "type": "string",
+            "nullable": true
+          },
+          "agent": {
+            "type": "string",
+            "nullable": true
+          },
+          "do_not_contact": {
+            "type": "boolean"
+          },
+          "patient_id": {
+            "type": "string",
+            "nullable": true
+          },
+          "source": {
+            "type": "string"
+          },
+          "entry_date": {
+            "type": "string"
+          },
+          "scheduled_at": {
+            "type": "string",
+            "nullable": true
+          },
+          "attempts": {
+            "type": "number"
+          },
+          "last_contact": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "version",
+          "status",
+          "full_name",
+          "phone",
+          "agent_id",
+          "agent",
+          "do_not_contact",
+          "patient_id",
+          "source",
+          "entry_date",
+          "scheduled_at",
+          "attempts",
+          "last_contact"
+        ]
+      },
+      "ProspectPage": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProspectRow"
+            }
+          },
+          "total": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "items",
+          "total"
+        ]
+      },
+      "ContactRow": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "full_name": {
+            "type": "string"
+          },
+          "phone": {
+            "type": "string",
+            "nullable": true
+          },
+          "relationship": {
+            "type": "string",
+            "nullable": true
+          },
+          "institution": {
+            "type": "string",
+            "nullable": true
+          },
+          "is_primary": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "full_name",
+          "phone",
+          "relationship",
+          "institution",
+          "is_primary"
+        ]
+      },
+      "ReferralRow": {
+        "type": "object",
+        "properties": {
+          "priority": {
+            "type": "string",
+            "nullable": true
+          },
+          "screened_on": {
+            "type": "string",
+            "nullable": true
+          },
+          "contact_id": {
+            "type": "string",
+            "nullable": true
+          },
+          "id": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string"
+          },
+          "entry_date": {
+            "type": "string"
+          },
+          "notes": {
+            "type": "string",
+            "nullable": true
+          },
+          "status": {
+            "type": "string"
+          },
+          "closure_reason": {
+            "type": "string",
+            "nullable": true
+          },
+          "scheduled_at": {
+            "type": "string",
+            "nullable": true
+          },
+          "campaign_name": {
+            "type": "string",
+            "nullable": true
+          },
+          "screening_result": {
+            "type": "string",
+            "nullable": true
+          },
+          "screening_type": {
+            "type": "string",
+            "nullable": true
+          },
+          "health_center": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "priority",
+          "screened_on",
+          "contact_id",
+          "id",
+          "source",
+          "entry_date",
+          "notes",
+          "status",
+          "closure_reason",
+          "scheduled_at",
+          "campaign_name",
+          "screening_result",
+          "screening_type",
+          "health_center"
+        ]
+      },
+      "InteractionRow": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "referral_id": {
+            "type": "string"
+          },
+          "contact_id": {
+            "type": "string"
+          },
+          "actor": {
+            "type": "string"
+          },
+          "direction": {
+            "type": "string"
+          },
+          "channel": {
+            "type": "string"
+          },
+          "notes": {
+            "type": "string"
+          },
+          "guidance": {
+            "type": "string",
+            "nullable": true
+          },
+          "outcome": {
+            "type": "string"
+          },
+          "occurred_at": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "referral_id",
+          "contact_id",
+          "actor",
+          "direction",
+          "channel",
+          "notes",
+          "guidance",
+          "outcome",
+          "occurred_at"
+        ]
+      },
+      "EventRow": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "referral_id": {
+            "type": "string"
+          },
+          "action": {
+            "type": "string"
+          },
+          "previous_status": {
+            "type": "string",
+            "nullable": true
+          },
+          "status": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string",
+            "nullable": true
+          },
+          "created_at": {
+            "type": "string"
+          },
+          "actor": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "referral_id",
+          "action",
+          "previous_status",
+          "status",
+          "reason",
+          "created_at",
+          "actor"
+        ]
+      },
+      "ProspectDetail": {
+        "type": "object",
+        "properties": {
+          "contacts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ContactRow"
+            }
+          },
+          "referrals": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReferralRow"
+            }
+          },
+          "interactions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/InteractionRow"
+            }
+          },
+          "history": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EventRow"
+            }
+          },
+          "patient_name": {
+            "type": "string",
+            "nullable": true
+          },
+          "document_type": {
+            "type": "string",
+            "nullable": true
+          },
+          "document_number": {
+            "type": "string",
+            "nullable": true
+          },
+          "primary_phone": {
+            "type": "string",
+            "nullable": true
+          },
+          "id": {
+            "type": "string"
+          },
+          "version": {
+            "type": "number"
+          },
+          "status": {
+            "type": "string"
+          },
+          "full_name": {
+            "type": "string"
+          },
+          "phone": {
+            "type": "string",
+            "nullable": true
+          },
+          "agent_id": {
+            "type": "string",
+            "nullable": true
+          },
+          "agent": {
+            "type": "string",
+            "nullable": true
+          },
+          "do_not_contact": {
+            "type": "boolean"
+          },
+          "patient_id": {
+            "type": "string",
+            "nullable": true
+          },
+          "source": {
+            "type": "string"
+          },
+          "entry_date": {
+            "type": "string"
+          },
+          "scheduled_at": {
+            "type": "string",
+            "nullable": true
+          },
+          "attempts": {
+            "type": "number"
+          },
+          "last_contact": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "contacts",
+          "referrals",
+          "interactions",
+          "history",
+          "patient_name",
+          "document_type",
+          "document_number",
+          "primary_phone",
+          "id",
+          "version",
+          "status",
+          "full_name",
+          "phone",
+          "agent_id",
+          "agent",
+          "do_not_contact",
+          "patient_id",
+          "source",
+          "entry_date",
+          "scheduled_at",
+          "attempts",
+          "last_contact"
+        ]
+      },
+      "NewProspect": {
+        "type": "object",
+        "properties": {
+          "fullName": {
+            "type": "string",
+            "maxLength": 255,
+            "pattern": "\\S"
+          },
+          "phone": {
+            "type": "string",
+            "pattern": "^\\+?[0-9][0-9 -]{5,23}[0-9]$"
+          },
+          "agentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "source": {
+            "type": "string",
+            "maxLength": 150,
+            "pattern": "\\S"
+          },
+          "entryDate": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d\\d-\\d\\d$"
+          },
+          "notes": {
+            "type": "string",
+            "maxLength": 4000
+          },
+          "scheduledAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "fullName",
+          "phone",
+          "source",
+          "entryDate"
+        ]
+      },
+      "ProspectKey": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      },
+      "AddReferral": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "number",
+            "minimum": 1
+          },
+          "source": {
+            "type": "string",
+            "maxLength": 150,
+            "pattern": "\\S"
+          },
+          "entryDate": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d\\d-\\d\\d$"
+          },
+          "notes": {
+            "type": "string",
+            "maxLength": 4000
+          },
+          "scheduledAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "version",
+          "source",
+          "entryDate"
+        ]
+      },
+      "ProspectAction": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "INTERACTION",
+              "SCHEDULE",
+              "ASSIGN",
+              "CLOSE",
+              "REOPEN",
+              "CANCEL",
+              "CONTACT",
+              "ADD_CONTACT"
+            ]
+          },
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "ORIENTATION",
+              "NO_ANSWER",
+              "DO_NOT_CALL",
+              "WRONG_NUMBER",
+              "CALL_BACK",
+              "REJECTED",
+              "CONTACTED"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "DECLINED",
+              "UNREACHABLE",
+              "INVALID_DATA",
+              "NOT_ELIGIBLE",
+              "ORIENTATION_ONLY",
+              "DO_NOT_CONTACT",
+              "REFERRED_ELSEWHERE",
+              "OTHER"
+            ]
+          },
+          "referralId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "agentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "prospectContactId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "fullName": {
+            "type": "string",
+            "maxLength": 255
+          },
+          "phone": {
+            "type": "string",
+            "pattern": "^\\+?[0-9][0-9 -]{5,23}[0-9]$"
+          },
+          "relationship": {
+            "type": "string",
+            "maxLength": 150
+          },
+          "institution": {
+            "type": "string",
+            "maxLength": 255
+          },
+          "channel": {
+            "type": "string",
+            "enum": [
+              "CALL",
+              "WHATSAPP",
+              "VIDEO_CALL",
+              "EMAIL",
+              "IN_PERSON",
+              "FACEBOOK"
+            ]
+          },
+          "direction": {
+            "type": "string",
+            "enum": [
+              "INBOUND",
+              "OUTBOUND"
+            ]
+          },
+          "occurredAt": {
+            "type": "string"
+          },
+          "scheduledAt": {
+            "type": "string"
+          },
+          "notes": {
+            "type": "string",
+            "maxLength": 4000
+          },
+          "guidance": {
+            "type": "string",
+            "maxLength": 4000
+          },
+          "version": {
+            "type": "number",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "action",
+          "referralId",
+          "version"
         ]
       },
       "CreatePatientDiagnosisDto": {

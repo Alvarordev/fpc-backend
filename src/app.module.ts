@@ -1,3 +1,4 @@
+import { ProspectsModule } from './modules/prospects/prospects.module';
 import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { EventEmitterModule } from '@nestjs/event-emitter';
@@ -51,6 +52,12 @@ import { SupportTicketsModule } from './modules/support-tickets/support-tickets.
     EventEmitterModule.forRoot(),
     LoggerModule.forRoot({
       pinoHttp: {
+        redact: [
+          'req.headers.authorization',
+          'req.headers.cookie',
+          'res.headers["set-cookie"]',
+          'req.query.search',
+        ],
         transport:
           process.env.NODE_ENV === 'development'
             ? {
@@ -83,6 +90,7 @@ import { SupportTicketsModule } from './modules/support-tickets/support-tickets.
     AuthModule,
     N8nModule,
     PatientsModule,
+    ProspectsModule,
     AgentsModule,
     FoundationsModule,
     VolunteersModule,
