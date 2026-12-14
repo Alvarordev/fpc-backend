@@ -18,6 +18,7 @@ import { PatientSymptomReportResponseDto } from './dto/patient-symptom-report-re
 import { PatientSymptomReportsService } from './patient-symptom-reports.service';
 import { CurrentUser } from '../../../shared/decorators/current-user.decorator';
 import { User } from '../../../database/entities/user.entity';
+import { PatientWrite } from '../access/patient-write.decorator';
 
 const READ = [
   UserRole.ADMIN,
@@ -33,6 +34,7 @@ const WRITE = [UserRole.ADMIN, UserRole.FOUNDATION, UserRole.AGENT];
 export class PatientSymptomReportsController {
   constructor(private readonly service: PatientSymptomReportsService) {}
 
+  @PatientWrite({ param: 'patientId' })
   @Post()
   @Roles(...WRITE)
   @ApiOperation({ summary: 'Record a patient symptom report' })

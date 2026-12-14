@@ -18,6 +18,7 @@ import { PatientMedicalAppointmentResponseDto } from './dto/patient-medical-appo
 import { PatientMedicalAppointmentsService } from './patient-medical-appointments.service';
 import { CurrentUser } from '../../../../shared/decorators/current-user.decorator';
 import { User } from '../../../../database/entities/user.entity';
+import { PatientWrite } from '../../access/patient-write.decorator';
 const READ = [
   UserRole.ADMIN,
   UserRole.FOUNDATION,
@@ -31,6 +32,7 @@ const WRITE = [UserRole.ADMIN, UserRole.FOUNDATION, UserRole.AGENT];
 export class PatientMedicalAppointmentsController {
   constructor(private readonly service: PatientMedicalAppointmentsService) {}
 
+  @PatientWrite({ param: 'patientId' })
   @Post()
   @Roles(...WRITE)
   @ApiOperation({ summary: 'Record a patient medical appointment' })

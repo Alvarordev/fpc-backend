@@ -633,6 +633,8 @@ export class PatientsService {
       nonOncologicalFollowUps: PatientNonOncologicalFollowUp[];
       companions: CompanionPatient[];
       healthPhaseHistory: PatientHealthPhaseHistory[];
+      responsibleAgent: { id: string; fullName: string } | null;
+      canEdit: boolean;
     }
   > {
     await this.access.assertCanRead(id, user);
@@ -650,6 +652,8 @@ export class PatientsService {
       nonOncologicalFollowUps,
       companions,
       healthPhaseHistory,
+      responsibleAgent,
+      canEdit,
     ] = await Promise.all([
       this.patientsRepository.findOne({
         where: { id },
@@ -713,6 +717,8 @@ export class PatientsService {
         where: { patientId: id },
         order: { changedAt: 'DESC', id: 'DESC' },
       }),
+      this.access.responsibleAgentFor(id),
+      this.access.canWrite(id, user),
     ]);
     if (!patient) throw new NotFoundException('No se encontró el paciente.');
     return Object.assign(patient, {
@@ -728,6 +734,8 @@ export class PatientsService {
       nonOncologicalFollowUps,
       companions,
       healthPhaseHistory,
+      responsibleAgent,
+      canEdit,
     });
   }
 

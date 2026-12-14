@@ -54,6 +54,7 @@ import { AlertReport } from '../../database/entities/alert-report.entity';
 import { toAlertEventResponse, toAlertResponse } from './alert-response.mapper';
 import { AlertsService } from './alerts.service';
 import { AlertSummaryService } from './alert-summary.service';
+import { PatientWrite } from '../patients/access/patient-write.decorator';
 
 const READ = [
   UserRole.ADMIN,
@@ -73,6 +74,7 @@ export class AlertsController {
     private readonly summaryService: AlertSummaryService,
   ) {}
 
+  @PatientWrite({ body: 'subjectPatientId' })
   @Post()
   @Roles(UserRole.AGENT)
   @ApiOperation({ summary: 'Create an alert' })

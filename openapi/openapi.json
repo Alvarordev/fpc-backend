@@ -21510,6 +21510,22 @@
           "updatedAt"
         ]
       },
+      "PatientResponsibleAgentResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "fullName": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "fullName"
+        ]
+      },
       "PatientDetailsWithSummaryResponseDto": {
         "type": "object",
         "properties": {
@@ -21685,6 +21701,20 @@
             "items": {
               "$ref": "#/components/schemas/CompanionPatientResponseDto"
             }
+          },
+          "responsibleAgent": {
+            "nullable": true,
+            "description": "Agent of the latest enrollment (in a historical load, the agent chosen there). Null when the patient was never enrolled.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PatientResponsibleAgentResponseDto"
+              }
+            ]
+          },
+          "canEdit": {
+            "type": "boolean",
+            "description": "Whether the current user may change this patient. False for an agent other than the responsible one, unless foundation handed them a pending follow-up of the patient."
           }
         },
         "required": [
@@ -21718,7 +21748,9 @@
           "healthBackgroundAssessments",
           "psychooncologySupportAssessments",
           "nonOncologicalFollowUps",
-          "companions"
+          "companions",
+          "responsibleAgent",
+          "canEdit"
         ]
       },
       "UpdatePatientDto": {

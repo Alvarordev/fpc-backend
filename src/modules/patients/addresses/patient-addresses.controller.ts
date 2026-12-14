@@ -30,6 +30,7 @@ import { CreatePatientAddressDto } from './dto/create-patient-address.dto';
 import { UpdatePatientAddressDto } from './dto/update-patient-address.dto';
 import { PatientAddressResponseDto } from './dto/patient-address-response.dto';
 import { PatientAddressesService } from './patient-addresses.service';
+import { PatientWrite } from '../access/patient-write.decorator';
 
 const READ = [
   UserRole.ADMIN,
@@ -45,6 +46,7 @@ const WRITE = [UserRole.ADMIN, UserRole.FOUNDATION, UserRole.AGENT];
 export class PatientAddressesController {
   constructor(private readonly service: PatientAddressesService) {}
 
+  @PatientWrite({ param: 'patientId' })
   @Post()
   @Roles(...WRITE)
   @ApiOperation({ summary: 'Add a patient address' })
@@ -79,6 +81,7 @@ export class PatientAddressesController {
     );
   }
 
+  @PatientWrite({ param: 'patientId' })
   @Patch(':addressId')
   @Roles(...WRITE)
   @ApiOperation({ summary: 'Update a patient address' })
@@ -98,6 +101,7 @@ export class PatientAddressesController {
     );
   }
 
+  @PatientWrite({ param: 'patientId' })
   @Delete(':addressId')
   @Roles(...WRITE)
   @HttpCode(HttpStatus.NO_CONTENT)

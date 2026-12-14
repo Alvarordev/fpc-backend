@@ -30,6 +30,7 @@ import { CreateTreatmentMedicationDto } from './create-treatment-medication.dto'
 import { UpdateTreatmentMedicationDto } from './update-treatment-medication.dto';
 import { TreatmentMedicationResponseDto } from './treatment-medication-response.dto';
 import { TreatmentMedicationsService } from './treatment-medications.service';
+import { PatientWrite } from '../../../access/patient-write.decorator';
 
 const READ = [
   UserRole.ADMIN,
@@ -45,6 +46,7 @@ const WRITE = [UserRole.ADMIN, UserRole.FOUNDATION, UserRole.AGENT];
 export class TreatmentMedicationsController {
   constructor(private readonly service: TreatmentMedicationsService) {}
 
+  @PatientWrite({ param: 'patientId' })
   @Post()
   @Roles(...WRITE)
   @ApiOperation({ summary: 'Add a medication to a treatment' })
@@ -83,6 +85,7 @@ export class TreatmentMedicationsController {
     );
   }
 
+  @PatientWrite({ param: 'patientId' })
   @Patch(':medicationId')
   @Roles(...WRITE)
   @ApiOperation({ summary: 'Update a treatment medication' })
@@ -104,6 +107,7 @@ export class TreatmentMedicationsController {
     );
   }
 
+  @PatientWrite({ param: 'patientId' })
   @Delete(':medicationId')
   @Roles(...WRITE)
   @HttpCode(HttpStatus.NO_CONTENT)

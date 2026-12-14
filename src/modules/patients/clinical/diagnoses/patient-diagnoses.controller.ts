@@ -20,6 +20,7 @@ import { PatientDiagnosisResponseDto } from './dto/patient-diagnosis-response.dt
 import { PatientDiagnosesService } from './patient-diagnoses.service';
 import { CurrentUser } from '../../../../shared/decorators/current-user.decorator';
 import { User } from '../../../../database/entities/user.entity';
+import { PatientWrite } from '../../access/patient-write.decorator';
 const READ = [
   UserRole.ADMIN,
   UserRole.FOUNDATION,
@@ -33,6 +34,7 @@ const WRITE = [UserRole.ADMIN, UserRole.FOUNDATION, UserRole.AGENT];
 export class PatientDiagnosesController {
   constructor(private readonly service: PatientDiagnosesService) {}
 
+  @PatientWrite({ param: 'patientId' })
   @Post()
   @Roles(...WRITE)
   @ApiOperation({
@@ -61,6 +63,7 @@ export class PatientDiagnosesController {
     );
   }
 
+  @PatientWrite({ param: 'patientId' })
   @Patch(':diagnosisId')
   @Roles(...WRITE)
   @ApiOperation({

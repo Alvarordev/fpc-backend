@@ -19,6 +19,7 @@ import { Roles } from '../../../shared/decorators/roles.decorator';
 import { PatientDiagnosticStatusEventResponseDto } from './dto/patient-diagnostic-status-event-response.dto';
 import { TransitionPatientDiagnosticStatusDto } from './dto/transition-patient-diagnostic-status.dto';
 import { PatientDiagnosticStatusesService } from './patient-diagnostic-statuses.service';
+import { PatientWrite } from '../access/patient-write.decorator';
 
 const READ = [
   UserRole.ADMIN,
@@ -70,6 +71,7 @@ export class PatientDiagnosticStatusesController {
     return this.service.responseForCurrent(patientId, user);
   }
 
+  @PatientWrite({ param: 'patientId' })
   @Post('transition')
   @Roles(...WRITE)
   @ApiOperation({

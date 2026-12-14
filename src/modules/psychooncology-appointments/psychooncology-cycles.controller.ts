@@ -19,6 +19,8 @@ import { ClosePsychooncologyCycleDto } from './dto/close-psychooncology-cycle.dt
 import { FindPsychooncologyCyclesQueryDto } from './dto/list-psychooncology-cycles.dto';
 import { PsychooncologyCycleResponseDto } from './dto/psychooncology-cycle-response.dto';
 import { PsychooncologyCyclesService } from './psychooncology-cycles.service';
+import { PatientWrite } from '../patients/access/patient-write.decorator';
+import { PsychooncologyCycle } from '../../database/entities/psychooncology-cycle.entity';
 
 @Controller('psychooncology-cycles')
 @ApiTags('psychooncology-cycles')
@@ -44,6 +46,11 @@ export class PsychooncologyCyclesController {
     return this.service.findByPatient(query.patientId, user);
   }
 
+  @PatientWrite({
+    entity: PsychooncologyCycle,
+    param: 'id',
+    column: 'patientId',
+  })
   @Patch(':id/close')
   @Roles(UserRole.ADMIN, UserRole.FOUNDATION, UserRole.AGENT)
   @ApiOperation({

@@ -32,6 +32,7 @@ import {
 } from './dto/create-referral.dto';
 import { ReferralResponseDto } from './dto/referral-response.dto';
 import { ReferralsService } from './referrals.service';
+import { PatientWrite } from '../patients/access/patient-write.decorator';
 
 const READ = [
   UserRole.ADMIN,
@@ -98,6 +99,7 @@ export class ReferralsController {
     );
   }
 
+  @PatientWrite({ param: 'patientId' })
   @Post()
   @Roles(...WRITE)
   @ApiOperation({ summary: 'Record a patient referral' })
@@ -116,6 +118,7 @@ export class ReferralsController {
     return ReferralResponseDto.from(await this.service.create(patientId, dto));
   }
 
+  @PatientWrite({ param: 'patientId' })
   @Patch(':id')
   @Roles(...WRITE)
   @ApiOperation({ summary: 'Update a patient referral' })
@@ -136,6 +139,7 @@ export class ReferralsController {
     );
   }
 
+  @PatientWrite({ param: 'patientId' })
   @Delete(':id')
   @Roles(...WRITE)
   @HttpCode(204)

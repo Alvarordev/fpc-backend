@@ -25,6 +25,7 @@ import { Roles } from '../../../shared/decorators/roles.decorator';
 import { CreatePatientSocialNoteDto } from './dto/create-patient-social-note.dto';
 import { PatientSocialNoteResponseDto } from './dto/patient-social-note-response.dto';
 import { PatientSocialNotesService } from './patient-social-notes.service';
+import { PatientWrite } from '../access/patient-write.decorator';
 
 const READ = [
   UserRole.ADMIN,
@@ -40,6 +41,7 @@ const WRITE = [UserRole.ADMIN, UserRole.FOUNDATION, UserRole.AGENT];
 export class PatientSocialNotesController {
   constructor(private readonly service: PatientSocialNotesService) {}
 
+  @PatientWrite({ param: 'patientId' })
   @Post()
   @Roles(...WRITE)
   @ApiOperation({ summary: 'Record a patient social note' })

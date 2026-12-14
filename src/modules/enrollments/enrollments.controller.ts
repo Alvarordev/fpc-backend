@@ -22,6 +22,7 @@ import { CreateEnrollmentDto } from './dto/create-enrollment.dto';
 import { EnrollmentResponseDto } from './dto/enrollment-response.dto';
 import { UpdateEnrollmentSurveyDto } from './dto/update-enrollment-survey.dto';
 import { EnrollmentsService } from './enrollments.service';
+import { PatientWrite } from '../patients/access/patient-write.decorator';
 
 const READ = [
   UserRole.ADMIN,
@@ -38,6 +39,7 @@ const WRITE = [UserRole.ADMIN, UserRole.FOUNDATION, UserRole.AGENT];
 export class EnrollmentsController {
   constructor(private readonly service: EnrollmentsService) {}
 
+  @PatientWrite({ body: 'patientId' })
   @Post()
   @Roles(...WRITE)
   @ApiOperation({ summary: 'Create a patient enrollment' })

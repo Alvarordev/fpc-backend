@@ -18,6 +18,7 @@ import { PatientInsuranceResponseDto } from './dto/patient-insurance-response.dt
 import { PatientInsuranceService } from './patient-insurance.service';
 import { CurrentUser } from '../../../../shared/decorators/current-user.decorator';
 import { User } from '../../../../database/entities/user.entity';
+import { PatientWrite } from '../../access/patient-write.decorator';
 const READ = [
   UserRole.ADMIN,
   UserRole.FOUNDATION,
@@ -31,6 +32,7 @@ const WRITE = [UserRole.ADMIN, UserRole.FOUNDATION, UserRole.AGENT];
 export class PatientInsuranceController {
   constructor(private readonly service: PatientInsuranceService) {}
 
+  @PatientWrite({ param: 'patientId' })
   @Post()
   @Roles(...WRITE)
   @ApiOperation({ summary: 'Record patient insurance' })

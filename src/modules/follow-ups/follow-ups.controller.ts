@@ -41,6 +41,7 @@ import { FollowUpResponseDto } from './dto/follow-up-response.dto';
 import { CreateFollowUpsBatchDto } from './dto/create-follow-ups-batch.dto';
 import { FollowUpsService, interlocutorIdOf } from './follow-ups.service';
 import { UserRole } from '../../database/entities/user-role.enum';
+import { PatientWrite } from '../patients/access/patient-write.decorator';
 const READ = [
   UserRole.ADMIN,
   UserRole.FOUNDATION,
@@ -68,6 +69,7 @@ function toAttempt(item: FollowUpAttempt): FollowUpAttemptResponseDto {
 @ApiUnauthorizedResponse({ description: 'JWT missing, invalid, or expired' })
 export class FollowUpsController {
   constructor(private readonly service: FollowUpsService) {}
+  @PatientWrite({ body: 'subjectPatientId' })
   @Post()
   @Roles(...WRITE)
   @ApiOperation({ summary: 'Create a follow-up' })
@@ -82,6 +84,7 @@ export class FollowUpsController {
   create(@Body() dto: CreateFollowUpDto, @CurrentUser() user: User) {
     return this.service.create(dto, user.id, user.role).then(this.toFollowUp);
   }
+  @PatientWrite({ bodyEach: 'followUps', field: 'subjectPatientId' })
   @Post('batch')
   @Roles(...WRITE)
   @ApiOperation({ summary: 'Create multiple future follow-ups' })
