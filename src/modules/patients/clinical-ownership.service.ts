@@ -5,6 +5,9 @@ import { MedicalConsultationStatus } from '../../database/entities/medical-consu
 import { PatientDiagnosisMode } from '../../database/entities/patient-diagnosis-mode.enum';
 import { PatientDiagnosticStatus } from '../../database/entities/patient-diagnostic-status.enum';
 import { PatientDiagnosticStatusEvent } from '../../database/entities/patient-diagnostic-status-event.entity';
+import { PatientHealthPhase } from '../../database/entities/patient-health-phase.enum';
+import { PatientHealthSubcategory } from '../../database/entities/patient-health-subcategory.enum';
+import { PatientsService } from './patients.service';
 import { CatalogValueService } from '../catalogs/catalog-value.service';
 import { PatientDiagnosesService } from './clinical/diagnoses/patient-diagnoses.service';
 import { PatientMedicalAppointmentsService } from './clinical/medical-appointments/patient-medical-appointments.service';
@@ -25,6 +28,7 @@ export type SymptomFanOutOptions = {
 export class ClinicalOwnershipService {
   constructor(
     private readonly catalogValues: CatalogValueService,
+    private readonly patients: PatientsService,
     private readonly appointments: PatientMedicalAppointmentsService,
     private readonly diagnoses: PatientDiagnosesService,
     private readonly treatments: PatientTreatmentsService,
@@ -39,7 +43,10 @@ export class ClinicalOwnershipService {
     // conserva en el reporte de síntomas para no perder la respuesta.
     const treatmentHasOwner =
       input.hasReceivedDiagnosis === true &&
-      Boolean(input.reportedDiagnosis?.trim());
+      Boolean(
+        input.nonOncologicalDiagnosis?.trim() ||
+        input.reportedDiagnosis?.trim(),
+      );
     const treatmentFields = treatmentHasOwner
       ? {
           reportedTreatment: undefined,
@@ -62,6 +69,8 @@ export class ClinicalOwnershipService {
       isAwaitingDiagnosis: undefined,
       hasReceivedDiagnosis: undefined,
       reportedDiagnosis: undefined,
+      nonOncologicalDiagnosis: undefined,
+      suspectedDiagnosis: undefined,
       ...treatmentFields,
     };
   }
@@ -188,14 +197,18 @@ export class ClinicalOwnershipService {
     manager: EntityManager,
     occurredAt: Date,
   ): Promise<void> {
-    if (input.hasReceivedDiagnosis !== true || !input.reportedDiagnosis?.trim())
-      return;
+    if (input.hasReceivedDiagnosis !== true) return;
+    const suspected = input.suspectedDiagnosis?.trim();
+    const nonOncological = input.nonOncologicalDiagnosis?.trim();
+    const reported = input.reportedDiagnosis?.trim();
+    if (!suspected && !nonOncological && !reported) return;
 
-    const oncological = await this.catalogValues.tryResolve(
-      'cancer_diagnosis',
-      input.reportedDiagnosis,
-      { manager },
-    );
+    const oncological =
+      !suspected && !nonOncological && reported
+        ? await this.catalogValues.tryResolve('cancer_diagnosis', reported, {
+            manager,
+          })
+        : null;
     const events = manager.getRepository(PatientDiagnosticStatusEvent);
 
     if (oncological) {
@@ -247,23 +260,38 @@ export class ClinicalOwnershipService {
       return;
     }
 
+    const diagnosis = nonOncological || (suspected ? undefined : reported);
     const event = await events.save(
       events.create({
         patientId,
         followUpId,
-        status: PatientDiagnosticStatus.RULED_OUT,
+        status: suspected
+          ? PatientDiagnosticStatus.SUSPECTED
+          : PatientDiagnosticStatus.RULED_OUT,
         occurredAt,
-        reportedDiagnosis: input.reportedDiagnosis,
+        reportedDiagnosis: suspected ?? diagnosis,
         diagnosisId: null,
       }),
     );
+    if (nonOncological && !suspected) {
+      await this.patients.upsertDetails(
+        patientId,
+        {
+          healthPhase: PatientHealthPhase.ANNUAL_CHECKUP,
+          healthSubcategory: PatientHealthSubcategory.CANCER_RULED_OUT,
+        },
+        manager,
+        { changedAt: occurredAt },
+      );
+    }
+    if (!diagnosis) return;
     await this.nonOncological.create(
       patientId,
       {
         followUpId,
         enrollmentId,
         diagnosticStatusEventId: event.id,
-        diagnosis: input.reportedDiagnosis,
+        diagnosis,
         receivesTreatment: input.isReceivingReportedTreatment ?? null,
         treatmentName:
           input.isReceivingReportedTreatment === true

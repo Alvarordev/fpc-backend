@@ -525,17 +525,25 @@ export class EnrollmentsService {
             ? { changedAt: new Date(`${enrolledOn}T12:00:00-05:00`) }
             : {},
         );
+      const symptomOccurredAt =
+        options.historical && enrolledOn
+          ? new Date(`${enrolledOn}T12:00:00-05:00`)
+          : new Date();
+      const recordsDiagnosis =
+        symptomReport?.hasReceivedDiagnosis === true &&
+        (symptomReport.suspectedDiagnosis?.trim() ||
+          symptomReport.nonOncologicalDiagnosis?.trim() ||
+          symptomReport.reportedDiagnosis?.trim());
       if (healthPhase === PatientHealthPhase.SIGNS_AND_SYMPTOMS)
-        // La búsqueda empezó el día real del enrolamiento: si quedara con la
-        // fecha de carga, ningún seguimiento histórico podría registrar su
-        // resultado (no puede ser anterior al último estado).
+        // Registra el inicio en la fecha del enrolamiento y ordénalo antes
+        // del resultado cuando se conocen ambos en la misma atención.
         await this.diagnosticStatuses.recordSearching(
           patient.id,
           followUp.id,
           manager,
-          options.historical && enrolledOn
-            ? new Date(`${enrolledOn}T12:00:00-05:00`)
-            : undefined,
+          recordsDiagnosis
+            ? new Date(symptomOccurredAt.getTime() - 1)
+            : symptomOccurredAt,
         );
       for (const { diagnosisRef, ...appointment } of medicalAppointments ??
         []) {
@@ -586,10 +594,7 @@ export class EnrollmentsService {
           {
             skipAppointmentFanOut: Boolean(medicalAppointments?.length),
             historical: options.historical,
-            occurredAt:
-              options.historical && enrolledOn
-                ? new Date(`${enrolledOn}T12:00:00-05:00`)
-                : undefined,
+            occurredAt: symptomOccurredAt,
           },
         );
       if (healthBackgroundAssessment)
