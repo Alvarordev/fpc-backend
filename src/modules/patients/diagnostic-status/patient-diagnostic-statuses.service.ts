@@ -193,8 +193,6 @@ export class PatientDiagnosticStatusesService {
           phaseHistoryOptions,
         );
       } else {
-        // Descarte y descarte parcial dejan al paciente en la misma
-        // subcategoría; el evento SUSPECTED guarda que quedó una sospecha.
         if (
           current.status === PatientDiagnosticStatus.CONFIRMED &&
           current.diagnosisId
@@ -207,11 +205,16 @@ export class PatientDiagnosticStatusesService {
             },
             { isCurrent: false },
           );
+        const suspected = input.status === PatientDiagnosticStatus.SUSPECTED;
         await this.patients.upsertDetails(
           patientId,
           {
-            healthPhase: PatientHealthPhase.ANNUAL_CHECKUP,
-            healthSubcategory: PatientHealthSubcategory.CANCER_RULED_OUT,
+            healthPhase: suspected
+              ? PatientHealthPhase.SIGNS_AND_SYMPTOMS
+              : PatientHealthPhase.ANNUAL_CHECKUP,
+            healthSubcategory: suspected
+              ? PatientHealthSubcategory.SIGNS_AND_SYMPTOMS_PATIENT
+              : PatientHealthSubcategory.CANCER_RULED_OUT,
           },
           manager,
           phaseHistoryOptions,
@@ -253,7 +256,8 @@ export class PatientDiagnosticStatusesService {
     });
     const searchStartedAt = searchingEvent?.occurredAt ?? null;
     const endAt =
-      event.status === PatientDiagnosticStatus.SEARCHING
+      event.status === PatientDiagnosticStatus.SEARCHING ||
+      event.status === PatientDiagnosticStatus.SUSPECTED
         ? new Date()
         : event.occurredAt;
     const elapsedMilliseconds = searchStartedAt

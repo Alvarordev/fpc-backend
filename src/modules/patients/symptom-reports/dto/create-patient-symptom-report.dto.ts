@@ -110,6 +110,14 @@ export class CreatePatientSymptomReportDto {
   @IsOptional()
   @IsString()
   reportedDiagnosis?: string;
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  nonOncologicalDiagnosis?: string;
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  suspectedDiagnosis?: string;
   @ApiPropertyOptional({ deprecated: true })
   @IsOptional()
   @IsBoolean()

@@ -226,11 +226,17 @@ export class PatientSymptomReportsService {
     if (
       input.hasReceivedDiagnosis === true &&
       input.enrollmentId &&
-      !present(input.reportedDiagnosis)
+      !present(input.reportedDiagnosis) &&
+      !present(input.nonOncologicalDiagnosis) &&
+      !present(input.suspectedDiagnosis)
     )
       throw new BadRequestException('Indica el diagnóstico recibido.');
-    if (input.hasReceivedDiagnosis === false)
-      normalized.reportedDiagnosis = undefined;
+    if (normalized.hasReceivedDiagnosis !== true) {
+      normalized.nonOncologicalDiagnosis = undefined;
+      normalized.suspectedDiagnosis = undefined;
+      if (input.hasReceivedDiagnosis === false)
+        normalized.reportedDiagnosis = undefined;
+    }
 
     if (input.attendedPrimaryCareViaSepa !== true) {
       normalized.firstPrimaryCareViaSepaAt = undefined;

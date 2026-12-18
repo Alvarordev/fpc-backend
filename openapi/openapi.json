@@ -16577,6 +16577,12 @@
             "type": "string",
             "deprecated": true
           },
+          "nonOncologicalDiagnosis": {
+            "type": "string"
+          },
+          "suspectedDiagnosis": {
+            "type": "string"
+          },
           "isReceivingReportedTreatment": {
             "type": "boolean",
             "nullable": true,
@@ -23517,6 +23523,12 @@
             "type": "string",
             "deprecated": true
           },
+          "nonOncologicalDiagnosis": {
+            "type": "string"
+          },
+          "suspectedDiagnosis": {
+            "type": "string"
+          },
           "isReceivingReportedTreatment": {
             "type": "boolean",
             "nullable": true,
@@ -26524,6 +26536,12 @@
           "reportedDiagnosis": {
             "type": "string",
             "deprecated": true
+          },
+          "nonOncologicalDiagnosis": {
+            "type": "string"
+          },
+          "suspectedDiagnosis": {
+            "type": "string"
           },
           "isReceivingReportedTreatment": {
             "type": "boolean",

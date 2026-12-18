@@ -121,7 +121,7 @@ const DIAGNOSTIC_STATUS_LABELS: Record<string, string> = {
   SEARCHING: 'en búsqueda',
   CONFIRMED: 'cáncer confirmado',
   RULED_OUT: 'cáncer descartado',
-  SUSPECTED: 'descarte parcial (sospecha)',
+  SUSPECTED: 'sospecha oncológica',
 };
 
 const REMINDER_STATUS_LABELS: Record<string, string> = {
