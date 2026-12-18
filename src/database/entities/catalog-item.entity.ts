@@ -67,6 +67,7 @@ export const OPEN_CATALOG_KINDS = [
   'fissal_outcome',
   'conadis_outcome',
   'non_oncological_diagnosis',
+  'access_barrier',
 ] as const satisfies readonly CatalogKind[];
 
 export type OpenCatalogKind = (typeof OPEN_CATALOG_KINDS)[number];
