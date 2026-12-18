@@ -61,6 +61,10 @@ export class PatientDiagnosticStatusEvent {
 
   @Column({ type: 'text', nullable: true }) notes!: string | null;
 
+  /** Fecha del hecho: cuándo ocurrió el resultado, distinta del registro. */
+  @Column({ name: 'fact_date', type: 'date', nullable: true })
+  factDate!: string | null;
+
   @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
   createdAt!: Date;
 }

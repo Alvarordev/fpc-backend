@@ -30,6 +30,13 @@ export class PatientDiagnosticStatusEventResponseDto {
   @ApiProperty({ nullable: true })
   notes!: string | null;
 
+  @ApiProperty({
+    format: 'date',
+    nullable: true,
+    description: 'Fecha del hecho',
+  })
+  factDate!: string | null;
+
   @ApiProperty({ format: 'date-time' })
   createdAt!: string;
 
@@ -56,6 +63,7 @@ export class PatientDiagnosticStatusEventResponseDto {
       diagnosisId: event.diagnosisId,
       supportedBySepa: event.supportedBySepa,
       notes: event.notes,
+      factDate: event.factDate ?? null,
       createdAt: event.createdAt.toISOString(),
       searchStartedAt: timing.searchStartedAt?.toISOString() ?? null,
       searchDurationMinutes: timing.searchDurationMinutes,

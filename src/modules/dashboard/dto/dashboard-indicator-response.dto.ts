@@ -232,6 +232,36 @@ export class DashboardProductivityResponseDto {
   })
   avgDaysSymptomsToDiagnosis!: number | null;
 
+  @ApiProperty({
+    description:
+      'Average days from entering signs and symptoms (start of the diagnostic search) to cancer found, using the diagnosis date. Null when unknown.',
+    nullable: true,
+  })
+  avgDaysSearchToConfirmed!: number | null;
+
+  @ApiProperty({ description: 'Patients behind avgDaysSearchToConfirmed.' })
+  searchToConfirmedPatients!: number;
+
+  @ApiProperty({
+    description:
+      'Average days from entering signs and symptoms to cancer ruled out, using the fecha del hecho. Null when unknown.',
+    nullable: true,
+  })
+  avgDaysSearchToRuledOut!: number | null;
+
+  @ApiProperty({ description: 'Patients behind avgDaysSearchToRuledOut.' })
+  searchToRuledOutPatients!: number;
+
+  @ApiProperty({
+    description:
+      'Average days from entering signs and symptoms to a suspected (possible) diagnosis, using the fecha del hecho. Null when unknown.',
+    nullable: true,
+  })
+  avgDaysSearchToSuspected!: number | null;
+
+  @ApiProperty({ description: 'Patients behind avgDaysSearchToSuspected.' })
+  searchToSuspectedPatients!: number;
+
   @ApiProperty()
   activePatients!: number;
 

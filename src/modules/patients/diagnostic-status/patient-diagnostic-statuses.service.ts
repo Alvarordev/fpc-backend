@@ -233,6 +233,7 @@ export class PatientDiagnosticStatusesService {
           diagnosisId,
           supportedBySepa: input.supportedBySepa ?? null,
           notes: input.notes ?? null,
+          factDate: input.factDate ?? input.diagnosis?.diagnosisDate ?? null,
         }),
       );
       await this.invalidations.markDirty(patientId, manager);

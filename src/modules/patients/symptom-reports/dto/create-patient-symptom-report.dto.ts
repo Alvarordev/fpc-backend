@@ -118,6 +118,22 @@ export class CreatePatientSymptomReportDto {
   @IsOptional()
   @IsString()
   suspectedDiagnosis?: string;
+  @ApiPropertyOptional({
+    format: 'date',
+    description: 'Fecha del hecho del diagnóstico no oncológico.',
+  })
+  @IsOptional()
+  @IsDateString()
+  @Matches(DATE_ONLY_PATTERN)
+  nonOncologicalDiagnosisDate?: string;
+  @ApiPropertyOptional({
+    format: 'date',
+    description: 'Fecha del hecho del posible diagnóstico (sospecha).',
+  })
+  @IsOptional()
+  @IsDateString()
+  @Matches(DATE_ONLY_PATTERN)
+  suspectedDiagnosisDate?: string;
   @ApiPropertyOptional({ deprecated: true })
   @IsOptional()
   @IsBoolean()
