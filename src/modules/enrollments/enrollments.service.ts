@@ -518,13 +518,12 @@ export class EnrollmentsService {
         healthPhase === PatientHealthPhase.CANCER_DIAGNOSIS &&
         !details?.healthSubcategory
       )
-        await this.subcategories.syncFromTreatments(
-          patient.id,
-          manager,
-          options.historical && enrolledOn
+        await this.subcategories.syncFromTreatments(patient.id, manager, {
+          receivingTreatment: metadata.currentlyReceivingTreatment,
+          ...(options.historical && enrolledOn
             ? { changedAt: new Date(`${enrolledOn}T12:00:00-05:00`) }
-            : {},
-        );
+            : {}),
+        });
       const symptomOccurredAt =
         options.historical && enrolledOn
           ? new Date(`${enrolledOn}T12:00:00-05:00`)

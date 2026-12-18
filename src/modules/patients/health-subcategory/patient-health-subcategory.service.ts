@@ -63,6 +63,26 @@ export function deriveCancerSubcategory(
   return null;
 }
 
+/**
+ * Ticket #46: at enrollment the agent answers "¿Actualmente recibe tratamiento
+ * médico?". A "yes" wins over finished treatments (e.g. surgery done while
+ * waiting for the pathology results): the patient starts in ACTIVE_TREATMENT
+ * unless the treatments already say active or palliative.
+ */
+export function deriveEnrollmentSubcategory(
+  treatments: TreatmentState[],
+  receivingTreatment: boolean | undefined,
+): PatientHealthSubcategory | null {
+  const derived = deriveCancerSubcategory(treatments);
+  if (
+    receivingTreatment === true &&
+    derived !== PatientHealthSubcategory.ACTIVE_TREATMENT &&
+    derived !== PatientHealthSubcategory.PALLIATIVE_NO_ACTIVE_TREATMENT
+  )
+    return PatientHealthSubcategory.ACTIVE_TREATMENT;
+  return derived;
+}
+
 @Injectable()
 export class PatientHealthSubcategoryService {
   constructor(private readonly patients: PatientsService) {}
@@ -74,7 +94,11 @@ export class PatientHealthSubcategoryService {
   async syncFromTreatments(
     patientId: string,
     manager: EntityManager,
-    options: { changedAt?: Date } = {},
+    options: {
+      changedAt?: Date;
+      /** Enrollment answer; only the enrollment passes it. */
+      receivingTreatment?: boolean;
+    } = {},
   ): Promise<string | null> {
     const details = await manager
       .getRepository(PatientDetails)
@@ -89,14 +113,17 @@ export class PatientHealthSubcategoryService {
       .andWhere('treatment.is_current = true')
       .andWhere('diagnosis.is_current = true')
       .getMany();
-    const derived = deriveCancerSubcategory(treatments);
+    const derived = deriveEnrollmentSubcategory(
+      treatments,
+      options.receivingTreatment,
+    );
     if (!derived || derived === details.healthSubcategory)
       return details.healthSubcategory;
     await this.patients.upsertDetails(
       patientId,
       { healthSubcategory: derived },
       manager,
-      options,
+      { changedAt: options.changedAt },
     );
     return derived;
   }
