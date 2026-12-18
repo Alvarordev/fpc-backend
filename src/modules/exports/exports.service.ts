@@ -115,12 +115,35 @@ const SHEETS: SheetDefinition[] = [
   {
     name: 'Estado diagnóstico',
     sql: `
-      SELECT ${PATIENT_KEY}, t.id, t.status, t.occurred_at, t.reported_diagnosis,
-        t.diagnosis_id, t.supported_by_sepa, t.notes, t.created_at
+      SELECT ${PATIENT_KEY}, t.id, t.status,
+        COALESCE(
+          t.fact_date,
+          CASE WHEN t.status = 'CONFIRMED' THEN d.diagnosis_date END,
+          CASE WHEN t.status = 'RULED_OUT' THEN (
+            SELECT MIN(n.occurred_on) FROM patient_non_oncological_follow_ups n
+            WHERE n.diagnostic_status_event_id = t.id
+          ) END
+        ) AS fact_date,
+        t.occurred_at AS status_recorded_at, t.reported_diagnosis,
+        t.diagnosis_id, t.supported_by_sepa, t.notes, t.follow_up_id, t.created_at
       FROM patient_diagnostic_status_events t
       JOIN patients p ON p.id = t.patient_id
+      LEFT JOIN patient_diagnoses d ON d.id = t.diagnosis_id
       WHERE t.patient_id = ANY($1::uuid[])
       ORDER BY p.full_name, t.occurred_at`,
+  },
+  {
+    name: 'Diagnósticos no oncológicos',
+    sql: `
+      SELECT ${PATIENT_KEY}, t.id, t.diagnosis AS non_oncological_diagnosis,
+        t.occurred_on AS fact_date, t.receives_treatment, t.treatment_name,
+        t.medication, t.has_controls, t.control_specialty,
+        t.status AS non_oncological_status, t.discharged_on, t.discharge_reason,
+        t.diagnostic_status_event_id, t.follow_up_id, t.enrollment_id, t.created_at
+      FROM patient_non_oncological_follow_ups t
+      JOIN patients p ON p.id = t.patient_id
+      WHERE t.patient_id = ANY($1::uuid[])
+      ORDER BY p.full_name, t.occurred_on`,
   },
   {
     name: 'Tratamientos',

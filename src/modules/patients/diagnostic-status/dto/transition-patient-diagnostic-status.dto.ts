@@ -7,8 +7,10 @@ import {
   IsOptional,
   IsString,
   IsUUID,
+  Matches,
   ValidateNested,
 } from 'class-validator';
+import { DATE_ONLY_PATTERN } from '../../../../shared/date-only/date-only.util';
 import { PatientDiagnosticStatus } from '../../../../database/entities/patient-diagnostic-status.enum';
 import { PatientHealthSubcategory } from '../../../../database/entities/patient-health-subcategory.enum';
 import { CreatePatientDiagnosisDto } from '../../clinical/diagnoses/dto/create-patient-diagnosis.dto';
@@ -37,6 +39,16 @@ export class TransitionPatientDiagnosticStatusDto {
   @IsOptional()
   @IsDateString()
   occurredAt?: string;
+
+  @ApiPropertyOptional({
+    format: 'date',
+    description:
+      'Fecha del hecho: when the result happened. For CONFIRMED it defaults to diagnosis.diagnosisDate.',
+  })
+  @IsOptional()
+  @IsDateString()
+  @Matches(DATE_ONLY_PATTERN)
+  factDate?: string;
 
   @ApiPropertyOptional({ type: DiagnosticStatusDiagnosisDto })
   @IsOptional()

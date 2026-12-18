@@ -71,6 +71,8 @@ export class ClinicalOwnershipService {
       reportedDiagnosis: undefined,
       nonOncologicalDiagnosis: undefined,
       suspectedDiagnosis: undefined,
+      nonOncologicalDiagnosisDate: undefined,
+      suspectedDiagnosisDate: undefined,
       ...treatmentFields,
     };
   }
@@ -271,6 +273,10 @@ export class ClinicalOwnershipService {
         occurredAt,
         reportedDiagnosis: suspected ?? diagnosis,
         diagnosisId: null,
+        factDate:
+          (suspected
+            ? input.suspectedDiagnosisDate
+            : input.nonOncologicalDiagnosisDate) ?? null,
       }),
     );
     if (nonOncological && !suspected) {
@@ -292,6 +298,9 @@ export class ClinicalOwnershipService {
         enrollmentId,
         diagnosticStatusEventId: event.id,
         diagnosis,
+        occurredOn: nonOncological
+          ? (input.nonOncologicalDiagnosisDate ?? undefined)
+          : undefined,
         receivesTreatment: input.isReceivingReportedTreatment ?? null,
         treatmentName:
           input.isReceivingReportedTreatment === true

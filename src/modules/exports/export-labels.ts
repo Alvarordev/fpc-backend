@@ -33,6 +33,23 @@ export const COLUMN_HEADERS: Record<string, string> = {
   diagnosis: 'Diagnóstico',
   cancer_stage: 'Estadio',
   diagnosis_date: 'Fecha de diagnóstico',
+  fact_date: 'Fecha del hecho',
+  diagnosis_id: 'ID diagnóstico',
+  follow_up_id: 'ID seguimiento',
+  enrollment_id: 'ID enrolamiento',
+  diagnostic_status_event_id: 'ID estado diagnóstico',
+  status_recorded_at: 'Fecha de registro del estado',
+  reported_diagnosis: 'Diagnóstico informado',
+  supported_by_sepa: 'Soportado por SEPA',
+  non_oncological_diagnosis: 'Diagnóstico no oncológico',
+  non_oncological_status: 'Estado',
+  receives_treatment: 'Recibe tratamiento',
+  treatment_name: 'Tratamiento',
+  medication: 'Medicación',
+  has_controls: 'Mantiene controles',
+  control_specialty: 'Especialidad de control',
+  discharged_on: 'Fecha del alta',
+  discharge_reason: 'Motivo del alta',
   diagnosis_specialty: 'Especialidad',
   treatment_type: 'Tipo de tratamiento',
   treatment_situation: 'Situación del tratamiento',
@@ -86,6 +103,8 @@ export const CATALOG_COLUMNS: Record<string, string> = {
   health_subcategory: 'patient_health_subcategory',
   access_barrier_code: 'access_barrier',
   diagnosis_specialty: 'medical_specialty',
+  control_specialty: 'medical_specialty',
+  non_oncological_diagnosis: 'non_oncological_diagnosis',
   deactivation_reason: 'program_dropout_reason',
   entry_source: 'entry_source',
   entry_sub_source: 'entry_sub_source',
@@ -130,6 +149,11 @@ export const ENUM_LABELS: Record<string, string> = {
   ADMIN_ADJUSTMENT: 'Ajuste administrativo',
   HISTORICAL_LOAD: 'Carga histórica',
   SYSTEM: 'Sistema',
+  SEARCHING: 'En búsqueda',
+  CONFIRMED: 'Cáncer encontrado',
+  RULED_OUT: 'Cáncer descartado',
+  SUSPECTED: 'Sospecha (posible diagnóstico)',
+  DISCHARGED: 'Dado de alta',
 };
 
 export const ENUM_COLUMNS = new Set([
@@ -142,6 +166,7 @@ export const ENUM_COLUMNS = new Set([
   'beneficiary_type',
   'operation',
   'context',
+  'non_oncological_status',
 ]);
 
 export function headerFor(column: string): string {

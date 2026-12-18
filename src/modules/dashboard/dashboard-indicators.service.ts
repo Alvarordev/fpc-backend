@@ -361,6 +361,12 @@ export class DashboardIndicatorsService {
             'e3: dias entre la confirmacion del primer diagnostico confirmado y el primer start_date de un tratamiento de ese diagnostico.',
           avgDaysSymptomsToDiagnosis:
             'Dias entre first_symptoms_date (diagnostico) y el primer resultado confirmado o descartado.',
+          avgDaysSearchToConfirmed:
+            'Dias entre el ingreso en signos y sintomas (inicio de la busqueda diagnostica, fecha de enrolamiento) y el primer cancer encontrado, con la fecha de diagnostico ingresada.',
+          avgDaysSearchToRuledOut:
+            'Dias entre el ingreso en signos y sintomas y el primer cancer descartado, con la fecha del hecho (o la del diagnostico no oncologico).',
+          avgDaysSearchToSuspected:
+            'Dias entre el ingreso en signos y sintomas y la primera sospecha (posible diagnostico), con la fecha del hecho.',
           activePatients:
             'e4: pacientes de la poblacion activos al cierre segun patient_activity_events.',
           benefitSupport:
@@ -384,6 +390,18 @@ export class DashboardIndicatorsService {
       avgDaysSymptomsToDiagnosis: this.toNullableNumber(
         metrics.avgDaysSymptomsToDiagnosis,
       ),
+      avgDaysSearchToConfirmed: this.toNullableNumber(
+        metrics.avgDaysSearchToConfirmed,
+      ),
+      searchToConfirmedPatients: metrics.searchToConfirmedPatients ?? 0,
+      avgDaysSearchToRuledOut: this.toNullableNumber(
+        metrics.avgDaysSearchToRuledOut,
+      ),
+      searchToRuledOutPatients: metrics.searchToRuledOutPatients ?? 0,
+      avgDaysSearchToSuspected: this.toNullableNumber(
+        metrics.avgDaysSearchToSuspected,
+      ),
+      searchToSuspectedPatients: metrics.searchToSuspectedPatients ?? 0,
       activePatients: metrics.activePatients ?? 0,
       benefitSupport: metrics.benefitSupport ?? 0,
       benefitPsychooncology: metrics.benefitPsychooncology ?? 0,
@@ -1330,6 +1348,47 @@ export class DashboardIndicatorsService {
          AND outcome.milestone_type IN ('DIAGNOSIS_CONFIRMED', 'DIAGNOSIS_RULED_OUT')
          AND outcome.occurred_on < ${p.toDate}
         GROUP BY cohort.patient_id, onset.occurred_on
+      ), search_start AS (
+        -- Ingreso en signos y sintomas: el evento SEARCHING se registra con la
+        -- fecha del enrolamiento (la real, si es una carga historica). Sin el
+        -- evento, el primer paso a SIGNS_AND_SYMPTOMS del historial de fases.
+        SELECT entry.patient_id, MIN(entry.started_on) AS started_on
+        FROM (
+          SELECT event.patient_id, ${limaDate('event.occurred_at')} AS started_on
+          FROM patient_diagnostic_status_events event
+          WHERE event.status = 'SEARCHING'
+          UNION ALL
+          SELECT phase.patient_id, ${limaDate('phase.changed_at')}
+          FROM patient_health_phase_history phase
+          WHERE phase.health_phase = 'SIGNS_AND_SYMPTOMS'
+        ) entry
+        JOIN cohort ON cohort.patient_id = entry.patient_id
+        GROUP BY entry.patient_id
+      ), search_results AS (
+        -- Fecha del hecho de cada resultado. Para registros previos a ese
+        -- campo: fecha de diagnostico (encontrado), fecha del diagnostico no
+        -- oncologico (descartado) y, al final, la fecha del registro.
+        SELECT event.patient_id, event.status,
+          COALESCE(
+            event.fact_date,
+            CASE WHEN event.status = 'CONFIRMED' THEN diagnosis.diagnosis_date END,
+            CASE WHEN event.status = 'RULED_OUT' THEN (
+              SELECT MIN(non_oncological.occurred_on)
+              FROM patient_non_oncological_follow_ups non_oncological
+              WHERE non_oncological.diagnostic_status_event_id = event.id
+            ) END,
+            ${limaDate('event.occurred_at')}
+          ) AS result_on
+        FROM patient_diagnostic_status_events event
+        JOIN cohort ON cohort.patient_id = event.patient_id
+        LEFT JOIN patient_diagnoses diagnosis ON diagnosis.id = event.diagnosis_id
+        WHERE event.status IN ('CONFIRMED', 'RULED_OUT', 'SUSPECTED')
+      ), search_days AS (
+        SELECT result.status, MIN(result.result_on) - start.started_on AS days
+        FROM search_start start
+        JOIN search_results result ON result.patient_id = start.patient_id
+        WHERE result.result_on < ${p.toDate}
+        GROUP BY start.patient_id, start.started_on, result.status
       ), benefits AS (
         SELECT
           EXISTS (
@@ -1357,6 +1416,18 @@ export class DashboardIndicatorsService {
         SELECT 'avgDaysDiagnosisToTreatment', AVG(days)::float FROM treatment_days WHERE days >= 0
         UNION ALL
         SELECT 'avgDaysSymptomsToDiagnosis', AVG(days)::float FROM symptoms_days WHERE days >= 0
+        UNION ALL
+        SELECT 'avgDaysSearchToConfirmed', AVG(days)::float FROM search_days WHERE status = 'CONFIRMED' AND days >= 0
+        UNION ALL
+        SELECT 'searchToConfirmedPatients', COUNT(*)::float FROM search_days WHERE status = 'CONFIRMED' AND days >= 0
+        UNION ALL
+        SELECT 'avgDaysSearchToRuledOut', AVG(days)::float FROM search_days WHERE status = 'RULED_OUT' AND days >= 0
+        UNION ALL
+        SELECT 'searchToRuledOutPatients', COUNT(*)::float FROM search_days WHERE status = 'RULED_OUT' AND days >= 0
+        UNION ALL
+        SELECT 'avgDaysSearchToSuspected', AVG(days)::float FROM search_days WHERE status = 'SUSPECTED' AND days >= 0
+        UNION ALL
+        SELECT 'searchToSuspectedPatients', COUNT(*)::float FROM search_days WHERE status = 'SUSPECTED' AND days >= 0
         UNION ALL
         SELECT 'activePatients', COUNT(*)::float FROM cohort
         WHERE status_at_close IN ${ACTIVE_STATUSES}

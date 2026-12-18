@@ -14647,6 +14647,33 @@
             "nullable": true,
             "description": "Average days from symptom onset to oncological confirmation or rule-out."
           },
+          "avgDaysSearchToConfirmed": {
+            "type": "number",
+            "nullable": true,
+            "description": "Average days from entering signs and symptoms (start of the diagnostic search) to cancer found, using the diagnosis date. Null when unknown."
+          },
+          "searchToConfirmedPatients": {
+            "type": "number",
+            "description": "Patients behind avgDaysSearchToConfirmed."
+          },
+          "avgDaysSearchToRuledOut": {
+            "type": "number",
+            "nullable": true,
+            "description": "Average days from entering signs and symptoms to cancer ruled out, using the fecha del hecho. Null when unknown."
+          },
+          "searchToRuledOutPatients": {
+            "type": "number",
+            "description": "Patients behind avgDaysSearchToRuledOut."
+          },
+          "avgDaysSearchToSuspected": {
+            "type": "number",
+            "nullable": true,
+            "description": "Average days from entering signs and symptoms to a suspected (possible) diagnosis, using the fecha del hecho. Null when unknown."
+          },
+          "searchToSuspectedPatients": {
+            "type": "number",
+            "description": "Patients behind avgDaysSearchToSuspected."
+          },
           "activePatients": {
             "type": "number"
           },
@@ -14669,6 +14696,12 @@
           "avgDaysPrimaryCareToDiagnosis",
           "avgDaysDiagnosisToTreatment",
           "avgDaysSymptomsToDiagnosis",
+          "avgDaysSearchToConfirmed",
+          "searchToConfirmedPatients",
+          "avgDaysSearchToRuledOut",
+          "searchToRuledOutPatients",
+          "avgDaysSearchToSuspected",
+          "searchToSuspectedPatients",
           "activePatients",
           "benefitSupport",
           "benefitPsychooncology",
@@ -16583,6 +16616,16 @@
           },
           "suspectedDiagnosis": {
             "type": "string"
+          },
+          "nonOncologicalDiagnosisDate": {
+            "type": "string",
+            "format": "date",
+            "description": "Fecha del hecho del diagnóstico no oncológico."
+          },
+          "suspectedDiagnosisDate": {
+            "type": "string",
+            "format": "date",
+            "description": "Fecha del hecho del posible diagnóstico (sospecha)."
           },
           "isReceivingReportedTreatment": {
             "type": "boolean",
@@ -23530,6 +23573,16 @@
           "suspectedDiagnosis": {
             "type": "string"
           },
+          "nonOncologicalDiagnosisDate": {
+            "type": "string",
+            "format": "date",
+            "description": "Fecha del hecho del diagnóstico no oncológico."
+          },
+          "suspectedDiagnosisDate": {
+            "type": "string",
+            "format": "date",
+            "description": "Fecha del hecho del posible diagnóstico (sospecha)."
+          },
           "isReceivingReportedTreatment": {
             "type": "boolean",
             "nullable": true,
@@ -24022,6 +24075,12 @@
             "type": "string",
             "nullable": true
           },
+          "factDate": {
+            "type": "string",
+            "nullable": true,
+            "format": "date",
+            "description": "Fecha del hecho"
+          },
           "createdAt": {
             "type": "string",
             "format": "date-time"
@@ -24046,6 +24105,7 @@
           "diagnosisId",
           "supportedBySepa",
           "notes",
+          "factDate",
           "createdAt",
           "searchStartedAt",
           "searchDurationMinutes"
@@ -24179,6 +24239,11 @@
           "occurredAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "factDate": {
+            "type": "string",
+            "format": "date",
+            "description": "Fecha del hecho: when the result happened. For CONFIRMED it defaults to diagnosis.diagnosisDate."
           },
           "diagnosis": {
             "$ref": "#/components/schemas/DiagnosticStatusDiagnosisDto"
@@ -26543,6 +26608,16 @@
           },
           "suspectedDiagnosis": {
             "type": "string"
+          },
+          "nonOncologicalDiagnosisDate": {
+            "type": "string",
+            "format": "date",
+            "description": "Fecha del hecho del diagnóstico no oncológico."
+          },
+          "suspectedDiagnosisDate": {
+            "type": "string",
+            "format": "date",
+            "description": "Fecha del hecho del posible diagnóstico (sospecha)."
           },
           "isReceivingReportedTreatment": {
             "type": "boolean",

@@ -234,6 +234,8 @@ export class PatientSymptomReportsService {
     if (normalized.hasReceivedDiagnosis !== true) {
       normalized.nonOncologicalDiagnosis = undefined;
       normalized.suspectedDiagnosis = undefined;
+      normalized.nonOncologicalDiagnosisDate = undefined;
+      normalized.suspectedDiagnosisDate = undefined;
       if (input.hasReceivedDiagnosis === false)
         normalized.reportedDiagnosis = undefined;
     }
