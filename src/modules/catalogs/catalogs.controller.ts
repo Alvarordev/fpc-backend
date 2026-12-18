@@ -106,12 +106,14 @@ export class CatalogsController {
   @Post()
   @Roles(UserRole.ADMIN, UserRole.FOUNDATION, UserRole.AGENT)
   @ApiOperation({
-    summary: 'Create a catalog item (agents: open kinds only)',
+    summary: 'Create a catalog item',
+    description:
+      'Agents can create items in open catalogs and alert categories.',
   })
   @ApiCreatedResponse({ type: CatalogItemResponseDto })
   @ApiForbiddenResponse({
     description:
-      'Administrator, foundation, or agent role required; agents limited to open kinds',
+      'Administrator, foundation, or agent role with permission for the catalog is required',
   })
   create(@Body() input: CreateCatalogItemDto, @CurrentUser() user: User) {
     return this.service.create(input, user.role).then(this.toResponse);
@@ -185,7 +187,9 @@ export class CatalogsController {
       'Different kinds, same item, system source item, or archived target',
   })
   @ApiConflictResponse({ description: 'Ese ítem ya fue fusionado.' })
-  @ApiForbiddenResponse({ description: 'Esta acción la puede hacer solo un administrador.' })
+  @ApiForbiddenResponse({
+    description: 'Esta acción la puede hacer solo un administrador.',
+  })
   @ApiNotFoundResponse({ description: 'No se encontró el ítem del catálogo.' })
   merge(
     @Param('id', ParseUUIDPipe) id: string,
