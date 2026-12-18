@@ -122,6 +122,7 @@ const SHEETS: SheetDefinition[] = [
           CASE WHEN t.status = 'RULED_OUT' THEN (
             SELECT MIN(n.occurred_on) FROM patient_non_oncological_follow_ups n
             WHERE n.diagnostic_status_event_id = t.id
+              AND n.occurred_on <> (n.created_at AT TIME ZONE 'America/Lima')::date
           ) END
         ) AS fact_date,
         t.occurred_at AS status_recorded_at, t.reported_diagnosis,
