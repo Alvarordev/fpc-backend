@@ -4457,6 +4457,7 @@
         ]
       },
       "post": {
+        "description": "Agents can create items in open catalogs and alert categories.",
         "operationId": "CatalogsController_create",
         "parameters": [],
         "requestBody": {
@@ -4484,7 +4485,7 @@
             "description": "JWT missing, invalid, or expired"
           },
           "403": {
-            "description": "Administrator, foundation, or agent role required; agents limited to open kinds"
+            "description": "Administrator, foundation, or agent role with permission for the catalog is required"
           }
         },
         "security": [
@@ -4492,7 +4493,7 @@
             "bearer": []
           }
         ],
-        "summary": "Create a catalog item (agents: open kinds only)",
+        "summary": "Create a catalog item",
         "tags": [
           "catalogs"
         ]

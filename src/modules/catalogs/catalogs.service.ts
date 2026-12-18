@@ -70,7 +70,7 @@ export class CatalogsService {
         `El código ${RESERVED_CATALOG_CODE} está reservado; usa otro.`,
       );
     }
-    this.assertCanEdit(input.kind, role);
+    this.assertCanCreate(input.kind, role);
 
     const existing = await this.catalogItems.findOne({
       where: { kind: input.kind, code },
@@ -223,6 +223,11 @@ export class CatalogsService {
         { itemId },
       );
     return query.getMany();
+  }
+
+  private assertCanCreate(kind: CatalogKind, role: UserRole) {
+    if (kind === 'alert_category' && role === UserRole.AGENT) return;
+    this.assertCanEdit(kind, role);
   }
 
   private assertCanEdit(kind: CatalogKind, role: UserRole) {
