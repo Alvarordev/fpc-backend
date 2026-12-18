@@ -1045,7 +1045,11 @@ export class PatientsService {
       healthSubcategory,
       birthCountry: nextBirthCountry,
       birthDepartment: nextBirthDepartment,
-      travelTimeToHospital: normalizeDuration(travelTimeToHospital),
+      // Solo si viene: una edición parcial (p. ej. Editar perfil) no la manda,
+      // y normalizar undefined da una duración vacía que la borraba.
+      ...(travelTimeToHospital !== undefined
+        ? { travelTimeToHospital: normalizeDuration(travelTimeToHospital) }
+        : {}),
       ...(educationLevel !== undefined
         ? { educationLevel: resolvedEducation?.code ?? null }
         : {}),
