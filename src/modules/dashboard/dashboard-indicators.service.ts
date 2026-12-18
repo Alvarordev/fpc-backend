@@ -362,11 +362,11 @@ export class DashboardIndicatorsService {
           avgDaysSymptomsToDiagnosis:
             'Dias entre first_symptoms_date (diagnostico) y el primer resultado confirmado o descartado.',
           avgDaysSearchToConfirmed:
-            'Dias entre el ingreso en signos y sintomas (inicio de la busqueda diagnostica, fecha de enrolamiento) y el primer cancer encontrado, con la fecha de diagnostico ingresada.',
+            'Dias entre el ingreso en signos y sintomas (inicio de la busqueda diagnostica, fecha de enrolamiento) y el primer cancer encontrado, con la fecha de diagnostico ingresada. Los diagnosticos sin esa fecha no se cuentan.',
           avgDaysSearchToRuledOut:
-            'Dias entre el ingreso en signos y sintomas y el primer cancer descartado, con la fecha del hecho (o la del diagnostico no oncologico).',
+            'Dias entre el ingreso en signos y sintomas y el primer cancer descartado, con la fecha del hecho (o la del diagnostico no oncologico). Los descartes sin fecha del hecho no se cuentan.',
           avgDaysSearchToSuspected:
-            'Dias entre el ingreso en signos y sintomas y la primera sospecha (posible diagnostico), con la fecha del hecho.',
+            'Dias entre el ingreso en signos y sintomas y la primera sospecha (posible diagnostico), con la fecha del hecho. Las sospechas sin fecha del hecho no se cuentan.',
           activePatients:
             'e4: pacientes de la poblacion activos al cierre segun patient_activity_events.',
           benefitSupport:
@@ -1365,9 +1365,11 @@ export class DashboardIndicatorsService {
         JOIN cohort ON cohort.patient_id = entry.patient_id
         GROUP BY entry.patient_id
       ), search_results AS (
-        -- Fecha del hecho de cada resultado. Para registros previos a ese
-        -- campo: fecha de diagnostico (encontrado), fecha del diagnostico no
-        -- oncologico (descartado) y, al final, la fecha del registro.
+        -- Solo fechas reales del hecho, nunca la del registro: fecha del hecho
+        -- del resultado; para registros previos, la fecha de diagnostico
+        -- (encontrado) o la del diagnostico no oncologico (descartado) si no
+        -- es el dia en que se guardo, que era su valor por defecto. Sin fecha
+        -- real, el resultado no entra en el promedio.
         SELECT event.patient_id, event.status,
           COALESCE(
             event.fact_date,
@@ -1376,8 +1378,8 @@ export class DashboardIndicatorsService {
               SELECT MIN(non_oncological.occurred_on)
               FROM patient_non_oncological_follow_ups non_oncological
               WHERE non_oncological.diagnostic_status_event_id = event.id
-            ) END,
-            ${limaDate('event.occurred_at')}
+                AND non_oncological.occurred_on <> ${limaDate('non_oncological.created_at')}
+            ) END
           ) AS result_on
         FROM patient_diagnostic_status_events event
         JOIN cohort ON cohort.patient_id = event.patient_id
