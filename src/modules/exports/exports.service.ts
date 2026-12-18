@@ -237,8 +237,10 @@ export class ExportsService {
     const bounds = hasPeriod
       ? this.indicators.getBounds(query)
       : this.indicators.boundsFromDates('2000-01-01', this.tomorrow());
+    // The export always carries every patient, deceased and dropouts included:
+    // the population and period narrow the cohort, but never by activity status.
     const patientIds = await this.indicators.cohortPatientIds(query, bounds, {
-      includeInactive: !query.population,
+      includeInactive: true,
     });
     const catalog = await this.catalogLabels();
     const workbook = new Workbook();
