@@ -12345,7 +12345,7 @@
             "bearer": []
           }
         ],
-        "summary": "Record a satisfaction survey answer (1–5)",
+        "summary": "Record a survey answer: a 1–5 rating, or navigationAnswer for SEPA_NAVIGATION",
         "tags": [
           "surveys"
         ]
@@ -12372,7 +12372,8 @@
                 "ENROLLMENT",
                 "THREE_MONTHS",
                 "PSYCHOONCOLOGY",
-                "TALK"
+                "TALK",
+                "SEPA_NAVIGATION"
               ]
             }
           },
@@ -12383,6 +12384,16 @@
             "schema": {
               "format": "uuid",
               "type": "string"
+            }
+          },
+          {
+            "name": "includeHidden",
+            "required": false,
+            "in": "query",
+            "description": "Also return hidden surveys (for the history view).",
+            "schema": {
+              "default": false,
+              "type": "boolean"
             }
           }
         ],
@@ -12415,6 +12426,201 @@
         ]
       }
     },
+    "/surveys/{id}": {
+      "patch": {
+        "operationId": "SurveysController_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateSurveyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SurveyResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Answer does not fit the survey type"
+          },
+          "401": {
+            "description": "JWT missing, invalid, or expired"
+          },
+          "404": {
+            "description": "Survey not found or hidden"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Correct a survey entered by mistake. Stamps who edited it; change_log keeps every value.",
+        "tags": [
+          "surveys"
+        ]
+      },
+      "delete": {
+        "operationId": "SurveysController_hide",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HideSurveyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SurveyResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "JWT missing, invalid, or expired"
+          },
+          "404": {
+            "description": "Survey not found or already hidden"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Hide a survey entered by mistake. It stays in the history with who hid it, but counts nowhere.",
+        "tags": [
+          "surveys"
+        ]
+      }
+    },
+    "/surveys/{id}/history": {
+      "get": {
+        "operationId": "SurveysController_history",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SurveyHistoryEntryDto"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "JWT missing, invalid, or expired"
+          },
+          "404": {
+            "description": "Survey not found"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Changes of one survey, newest first",
+        "tags": [
+          "surveys"
+        ]
+      }
+    },
+    "/surveys/patients/{patientId}/pending": {
+      "get": {
+        "operationId": "SurveysController_pendingForPatient",
+        "parameters": [
+          {
+            "name": "patientId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PatientPendingSurveyDto"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "JWT missing, invalid, or expired"
+          },
+          "404": {
+            "description": "Patient not found"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Survey types the patient is due for. SEPA_NAVIGATION repeats every 90 days for active patients.",
+        "tags": [
+          "surveys"
+        ]
+      }
+    },
     "/surveys/script": {
       "get": {
         "operationId": "SurveysController_script",
@@ -12429,7 +12635,8 @@
                 "ENROLLMENT",
                 "THREE_MONTHS",
                 "PSYCHOONCOLOGY",
-                "TALK"
+                "TALK",
+                "SEPA_NAVIGATION"
               ]
             }
           },
@@ -12536,7 +12743,8 @@
                 "ENROLLMENT",
                 "THREE_MONTHS",
                 "PSYCHOONCOLOGY",
-                "TALK"
+                "TALK",
+                "SEPA_NAVIGATION"
               ]
             }
           }
@@ -12567,7 +12775,7 @@
             "bearer": []
           }
         ],
-        "summary": "Patients pending a survey of the given type. ENROLLMENT is scoped to the agent who enrolled them; PSYCHOONCOLOGY = 4+ completed sessions; THREE_MONTHS = 90+ days enrolled; TALK = attended an educational talk.",
+        "summary": "Patients pending a survey of the given type. ENROLLMENT is scoped to the agent who enrolled them; PSYCHOONCOLOGY = 4+ completed sessions; THREE_MONTHS = 90+ days enrolled; TALK = attended an educational talk; SEPA_NAVIGATION = active, 90+ days since enrolling or since the last answer.",
         "tags": [
           "surveys"
         ]
@@ -28388,7 +28596,8 @@
               "ENROLLMENT",
               "THREE_MONTHS",
               "PSYCHOONCOLOGY",
-              "TALK"
+              "TALK",
+              "SEPA_NAVIGATION"
             ],
             "type": "string"
           },
@@ -28397,7 +28606,16 @@
             "minimum": 0,
             "maximum": 5,
             "example": 5,
-            "description": "0 = No indica"
+            "description": "0 = No indica. Required for every type but SEPA_NAVIGATION."
+          },
+          "navigationAnswer": {
+            "enum": [
+              "MUCH",
+              "A_LITTLE",
+              "NO"
+            ],
+            "type": "string",
+            "description": "Only and required for SEPA_NAVIGATION."
           },
           "comment": {
             "type": "string",
@@ -28432,7 +28650,6 @@
         "required": [
           "patientId",
           "type",
-          "rating",
           "channel"
         ]
       },
@@ -28452,14 +28669,26 @@
               "ENROLLMENT",
               "THREE_MONTHS",
               "PSYCHOONCOLOGY",
-              "TALK"
+              "TALK",
+              "SEPA_NAVIGATION"
             ],
             "type": "string"
           },
           "rating": {
             "type": "number",
-            "minimum": 1,
-            "maximum": 5
+            "nullable": true,
+            "minimum": 0,
+            "maximum": 5,
+            "description": "NULL only for SEPA_NAVIGATION."
+          },
+          "navigationAnswer": {
+            "nullable": true,
+            "enum": [
+              "MUCH",
+              "A_LITTLE",
+              "NO"
+            ],
+            "type": "string"
           },
           "comment": {
             "type": "string",
@@ -28495,9 +28724,35 @@
             "nullable": true,
             "format": "uuid"
           },
+          "actorEmail": {
+            "type": "string",
+            "nullable": true
+          },
           "createdAt": {
             "format": "date-time",
             "type": "string"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "updatedByEmail": {
+            "type": "string",
+            "nullable": true,
+            "description": "Who last corrected the survey; NULL if never edited."
+          },
+          "hiddenAt": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time"
+          },
+          "hiddenByEmail": {
+            "type": "string",
+            "nullable": true
+          },
+          "hiddenReason": {
+            "type": "string",
+            "nullable": true
           }
         },
         "required": [
@@ -28505,13 +28760,143 @@
           "patientId",
           "type",
           "rating",
+          "navigationAnswer",
           "comment",
           "channel",
           "answeredAt",
           "followUpId",
           "psychooncologyAppointmentId",
           "actorUserId",
-          "createdAt"
+          "actorEmail",
+          "createdAt",
+          "updatedAt",
+          "updatedByEmail",
+          "hiddenAt",
+          "hiddenByEmail",
+          "hiddenReason"
+        ]
+      },
+      "UpdateSurveyDto": {
+        "type": "object",
+        "properties": {
+          "rating": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 5,
+            "description": "Not for SEPA_NAVIGATION surveys."
+          },
+          "navigationAnswer": {
+            "enum": [
+              "MUCH",
+              "A_LITTLE",
+              "NO"
+            ],
+            "type": "string",
+            "description": "Only for SEPA_NAVIGATION surveys."
+          },
+          "comment": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 2000,
+            "description": "Empty string or null clears it."
+          },
+          "channel": {
+            "enum": [
+              "CALL",
+              "WHATSAPP",
+              "VIDEO_CALL",
+              "EMAIL",
+              "IN_PERSON",
+              "FORM"
+            ],
+            "type": "string"
+          },
+          "answeredAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "HideSurveyDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "maxLength": 500,
+            "description": "Why the survey is hidden, e.g. \"Registrada en el paciente equivocado\"."
+          }
+        }
+      },
+      "SurveyHistoryEntryDto": {
+        "type": "object",
+        "properties": {
+          "changedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "operation": {
+            "enum": [
+              "INSERT",
+              "UPDATE",
+              "DELETE"
+            ],
+            "type": "string"
+          },
+          "field": {
+            "type": "string",
+            "nullable": true,
+            "description": "Changed column (snake_case); NULL for INSERT/DELETE."
+          },
+          "oldValue": {
+            "type": "object",
+            "nullable": true,
+            "description": "JSON value before."
+          },
+          "newValue": {
+            "type": "object",
+            "nullable": true,
+            "description": "JSON value after."
+          },
+          "actorEmail": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "changedAt",
+          "operation",
+          "field",
+          "oldValue",
+          "newValue",
+          "actorEmail"
+        ]
+      },
+      "PatientPendingSurveyDto": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "enum": [
+              "ENROLLMENT",
+              "THREE_MONTHS",
+              "PSYCHOONCOLOGY",
+              "TALK",
+              "SEPA_NAVIGATION"
+            ],
+            "type": "string"
+          },
+          "since": {
+            "type": "string",
+            "nullable": true,
+            "format": "date"
+          },
+          "detail": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "since",
+          "detail"
         ]
       },
       "SurveyScriptResponseDto": {
@@ -28522,7 +28907,8 @@
               "ENROLLMENT",
               "THREE_MONTHS",
               "PSYCHOONCOLOGY",
-              "TALK"
+              "TALK",
+              "SEPA_NAVIGATION"
             ],
             "type": "string"
           },

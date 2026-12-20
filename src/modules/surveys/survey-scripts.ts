@@ -37,6 +37,14 @@ const PSYCHOONCOLOGY = `Buen día estimado(a) {name} ✨ esperamos que dentro de
 Podría indicarnos del 1 al 5, ¿qué tal le pareció? Siendo 5 la calificación de mayor satisfacción y 1 la de menor satisfacción 🥹
 Quedamos atentos a lo que nos comente, le deseamos que tenga un buen día.`;
 
+const SEPA_NAVIGATION = `Buen día estimado(a) {name} ✨ esperamos que se encuentre bien.
+Queremos saber cómo le está ayudando el Programa SEPA de la Fundación Peruana de Cáncer.
+¿Las orientaciones y el seguimiento de SEPA le han ayudado a saber mejor qué hacer para recibir o continuar su atención médica?
+- Sí, mucho
+- Sí, un poco
+- No
+Le agradecemos de antemano por su respuesta 💙`;
+
 export function surveyScript(
   type: SurveyType,
   variant: SurveyScriptVariant,
@@ -51,7 +59,9 @@ export function surveyScript(
         ? THREE_MONTHS
         : type === SurveyType.TALK
           ? TALK
-          : PSYCHOONCOLOGY;
+          : type === SurveyType.SEPA_NAVIGATION
+            ? SEPA_NAVIGATION
+            : PSYCHOONCOLOGY;
   return template
     .replace('{name}', name)
     .replace(/ +([\n.])/g, '$1')

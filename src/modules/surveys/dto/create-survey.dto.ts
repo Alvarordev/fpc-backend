@@ -10,9 +10,11 @@ import {
   Max,
   MaxLength,
   Min,
+  ValidateIf,
 } from 'class-validator';
 import {
   SurveyChannel,
+  SurveyNavigationAnswer,
   SurveyType,
 } from '../../../database/entities/survey.entity';
 
@@ -25,17 +27,26 @@ export class CreateSurveyDto {
   @IsEnum(SurveyType)
   type!: SurveyType;
 
-  @ApiProperty({
+  @ApiPropertyOptional({
     minimum: 0,
     maximum: 5,
     example: 5,
-    description: '0 = No indica',
+    description: '0 = No indica. Required for every type but SEPA_NAVIGATION.',
   })
+  @ValidateIf((dto: CreateSurveyDto) => dto.type !== SurveyType.SEPA_NAVIGATION)
   @Type(() => Number)
   @IsInt()
   @Min(0)
   @Max(5)
-  rating!: number;
+  rating?: number;
+
+  @ApiPropertyOptional({
+    enum: SurveyNavigationAnswer,
+    description: 'Only and required for SEPA_NAVIGATION.',
+  })
+  @ValidateIf((dto: CreateSurveyDto) => dto.type === SurveyType.SEPA_NAVIGATION)
+  @IsEnum(SurveyNavigationAnswer)
+  navigationAnswer?: SurveyNavigationAnswer;
 
   @ApiPropertyOptional({ maxLength: 2000 })
   @IsOptional()

@@ -1742,6 +1742,7 @@ export class DashboardIndicatorsService {
       JOIN cohort ON cohort.patient_id = survey.patient_id
       WHERE survey.answered_at >= ${p.from} AND survey.answered_at < ${p.to}
         AND survey.rating BETWEEN 1 AND 5
+        AND survey.hidden_at IS NULL
       GROUP BY survey.type, survey.rating
     `;
   }
