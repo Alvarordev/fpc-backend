@@ -20,6 +20,8 @@ export const COLUMN_HEADERS: Record<string, string> = {
   purpose: 'Propósito',
   reason: 'Motivo',
   rating: 'Calificación',
+  navigation_answer: 'Respuesta navegación SEPA',
+  updated_by_name: 'Corregido por',
   comment: 'Comentario',
   channel: 'Canal',
   answered_at: 'Fecha de respuesta',
@@ -136,6 +138,10 @@ export const ENUM_LABELS: Record<string, string> = {
   THREE_MONTHS: 'Tres meses',
   PSYCHOONCOLOGY: 'Psicooncología',
   TALK: 'Charla',
+  SEPA_NAVIGATION: 'Navegación SEPA (AT-007)',
+  MUCH: 'Sí, mucho',
+  A_LITTLE: 'Sí, un poco',
+  NO: 'No',
   VOLUNTARY: 'Voluntario',
   UNLOCATABLE: 'No ubicable',
   DECEASED: 'Fallecido',
@@ -167,6 +173,7 @@ export const ENUM_COLUMNS = new Set([
   'operation',
   'context',
   'non_oncological_status',
+  'navigation_answer',
 ]);
 
 export function headerFor(column: string): string {

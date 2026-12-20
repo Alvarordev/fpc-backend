@@ -196,13 +196,16 @@ const SHEETS: SheetDefinition[] = [
   {
     name: 'Encuestas',
     sql: `
-      SELECT ${PATIENT_KEY}, t.id, t.type, t.rating, t.comment, t.channel,
-        t.answered_at, u.email AS actor_name, t.follow_up_id,
+      SELECT ${PATIENT_KEY}, t.id, t.type, t.rating, t.navigation_answer,
+        t.comment, t.channel, t.answered_at, u.email AS actor_name,
+        t.updated_at, editor.email AS updated_by_name, t.follow_up_id,
         t.psychooncology_appointment_id
       FROM surveys t
       JOIN patients p ON p.id = t.patient_id
       LEFT JOIN users u ON u.id = t.actor_user_id
+      LEFT JOIN users editor ON editor.id = t.updated_by_user_id
       WHERE t.patient_id = ANY($1::uuid[])
+        AND t.hidden_at IS NULL
       ORDER BY p.full_name, t.answered_at`,
   },
   {
