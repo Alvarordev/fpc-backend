@@ -9,6 +9,11 @@ export class DashboardMetaDto {
   @ApiProperty({ example: 'America/Lima' }) timezone!: string;
   @ApiProperty({ format: 'date-time' }) startsAt!: string;
   @ApiProperty({ format: 'date-time' }) endsAt!: string;
+  @ApiProperty({
+    enum: ['day', 'month'],
+    description: 'Bucket size of trend points: day for ranges up to 62 days.',
+  })
+  granularity!: 'day' | 'month';
 }
 
 export class DashboardSummaryDto {

@@ -2582,6 +2582,26 @@
             }
           },
           {
+            "name": "from",
+            "required": false,
+            "in": "query",
+            "description": "Inclusive Lima calendar date. With to, overrides period/year/month bounds.",
+            "schema": {
+              "example": "2026-01-01",
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "required": false,
+            "in": "query",
+            "description": "Exclusive Lima calendar date. Use with from.",
+            "schema": {
+              "example": "2026-02-01",
+              "type": "string"
+            }
+          },
+          {
             "name": "timezone",
             "required": false,
             "in": "query",
@@ -2592,6 +2612,69 @@
               "type": "string",
               "enum": [
                 "America/Lima"
+              ]
+            }
+          },
+          {
+            "name": "department",
+            "required": false,
+            "in": "query",
+            "description": "Residence department of the primary address (catalog value, case and spaces ignored).",
+            "schema": {
+              "maxLength": 80,
+              "pattern": "^[A-Za-zÑñ _-]+$",
+              "example": "LIMA",
+              "type": "string"
+            }
+          },
+          {
+            "name": "healthCenterId",
+            "required": false,
+            "in": "query",
+            "description": "Primary health center of the patient.",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "agentId",
+            "required": false,
+            "in": "query",
+            "description": "Patients with at least one follow-up handled by this agent.",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "healthPhase",
+            "required": false,
+            "in": "query",
+            "description": "Current health phase of the patient.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "CANCER_DIAGNOSIS",
+                "ANNUAL_CHECKUP",
+                "SIGNS_AND_SYMPTOMS"
+              ]
+            }
+          },
+          {
+            "name": "healthSubcategory",
+            "required": false,
+            "in": "query",
+            "description": "Current health subcategory of the patient.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "SIGNS_AND_SYMPTOMS_PATIENT",
+                "ACTIVE_TREATMENT",
+                "UNDER_CONTROLS",
+                "TREATMENT_ABANDONED",
+                "PALLIATIVE_NO_ACTIVE_TREATMENT",
+                "CANCER_RULED_OUT"
               ]
             }
           }
@@ -15338,6 +15421,14 @@
           "endsAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "granularity": {
+            "enum": [
+              "day",
+              "month"
+            ],
+            "type": "string",
+            "description": "Bucket size of trend points: day for ranges up to 62 days."
           }
         },
         "required": [
@@ -15346,7 +15437,8 @@
           "month",
           "timezone",
           "startsAt",
-          "endsAt"
+          "endsAt",
+          "granularity"
         ]
       },
       "DashboardSummaryDto": {
