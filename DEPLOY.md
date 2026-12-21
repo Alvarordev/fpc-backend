@@ -68,6 +68,7 @@ como obligatorios no tienen un valor seguro por defecto.
 | `JWT_EXPIRES_IN`                            | No             | `1h`.                                                                                           |
 | `REFRESH_TOKEN_EXPIRES_IN`                  | No             | `7d`.                                                                                           |
 | `REFRESH_TOKEN_COOKIE_NAME`                 | No             | `refresh_token`.                                                                                |
+| `ACCESS_TOKEN_COOKIE_NAME`                  | No             | `access_token`. Cookie httpOnly con el JWT de acceso.                                            |
 | `CORS_ORIGIN`                               | Sí             | URI del frontend; no acepta `*`.                                                                |
 | `SWAGGER_ENABLED`                           | No             | `false` con `NODE_ENV=production`, `true` en el resto. Con `true` expone Swagger UI en `/docs`. |
 | `GEMINI_MODEL`                              | No             | El default del código es `gemini-2.0-flash`.                                                    |

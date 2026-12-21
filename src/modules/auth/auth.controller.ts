@@ -31,8 +31,8 @@ import {
 } from './dto/password-reset.dto';
 import type { AuthenticatedUser } from './auth.service';
 import { LoginDto } from './dto/login.dto';
-import { LoginResponseDto } from './dto/login-response.dto';
-import { RefreshResponseDto } from './dto/refresh-response.dto';
+import { SessionResponseDto } from './dto/login-response.dto';
+import type { SessionTokens } from './auth.service';
 
 @Controller('auth')
 @ApiTags('Authentication')
@@ -89,26 +89,17 @@ export class AuthController {
   @UseGuards(ThrottlerGuard)
   @Throttle({ default: { limit: 5, ttl: 60_000 } })
   @ApiOperation({ summary: 'Log in with email and password' })
-  @ApiCreatedResponse({ type: LoginResponseDto })
+  @ApiCreatedResponse({ type: SessionResponseDto })
   @ApiUnauthorizedResponse({ description: 'Correo o contraseña incorrectos.' })
   async login(
     @Body() loginDto: LoginDto,
     @Res({ passthrough: true }) response: Response,
-  ): Promise<LoginResponseDto> {
+  ): Promise<SessionResponseDto> {
     const result = await this.authService.login(
       loginDto.email,
       loginDto.password,
     );
-    response.cookie(
-      this.authService.getRefreshCookieName(),
-      result.refreshToken,
-      this.authService.getRefreshCookieOptions(),
-    );
-
-    return {
-      accessToken: result.accessToken,
-      user: result.user,
-    };
+    return this.startSession(response, result);
   }
 
   @Post('refresh')
@@ -120,14 +111,14 @@ export class AuthController {
   @ApiOperation({
     summary: 'Rotate the refresh token and issue an access token',
   })
-  @ApiCreatedResponse({ type: RefreshResponseDto })
+  @ApiCreatedResponse({ type: SessionResponseDto })
   @ApiUnauthorizedResponse({
     description: 'Tu sesión expiró. Vuelve a iniciar sesión.',
   })
   async refresh(
     @Req() request: Request,
     @Res({ passthrough: true }) response: Response,
-  ): Promise<RefreshResponseDto> {
+  ): Promise<SessionResponseDto> {
     try {
       const refreshToken = request.cookies?.[
         this.authService.getRefreshCookieName()
@@ -139,15 +130,9 @@ export class AuthController {
       }
 
       const result = await this.authService.refresh(refreshToken);
-      response.cookie(
-        this.authService.getRefreshCookieName(),
-        result.refreshToken,
-        this.authService.getRefreshCookieOptions(),
-      );
-
-      return { accessToken: result.accessToken };
+      return this.startSession(response, result);
     } catch (error) {
-      this.clearRefreshCookie(response);
+      this.clearSessionCookies(response);
       throw error;
     }
   }
@@ -167,12 +152,35 @@ export class AuthController {
       this.authService.getRefreshCookieName()
     ] as string | undefined;
     await this.authService.logout(user.id, refreshToken);
-    this.clearRefreshCookie(response);
+    this.clearSessionCookies(response);
   }
 
-  private clearRefreshCookie(response: Response): void {
-    const options = { ...this.authService.getRefreshCookieOptions() };
-    delete options.maxAge;
-    response.clearCookie(this.authService.getRefreshCookieName(), options);
+  private startSession(
+    response: Response,
+    tokens: SessionTokens,
+  ): SessionResponseDto {
+    response.cookie(
+      this.authService.getRefreshCookieName(),
+      tokens.refreshToken,
+      this.authService.getRefreshCookieOptions(),
+    );
+    response.cookie(
+      this.authService.getAccessCookieName(),
+      tokens.accessToken,
+      this.authService.getAccessCookieOptions(),
+    );
+    return {
+      user: tokens.user,
+      accessTokenExpiresAt: tokens.accessTokenExpiresAt.toISOString(),
+    };
+  }
+
+  private clearSessionCookies(response: Response): void {
+    const refresh = { ...this.authService.getRefreshCookieOptions() };
+    delete refresh.maxAge;
+    response.clearCookie(this.authService.getRefreshCookieName(), refresh);
+    const access = { ...this.authService.getAccessCookieOptions() };
+    delete access.maxAge;
+    response.clearCookie(this.authService.getAccessCookieName(), access);
   }
 }

@@ -16,6 +16,7 @@ export const envValidationSchema = Joi.object({
     .pattern(/^\d+(ms|s|m|h|d|w|y)$/)
     .default('7d'),
   REFRESH_TOKEN_COOKIE_NAME: Joi.string().default('refresh_token'),
+  ACCESS_TOKEN_COOKIE_NAME: Joi.string().default('access_token'),
   // Swagger UI (/docs) is off by default in production; set to true to expose it.
   SWAGGER_ENABLED: Joi.boolean().when('NODE_ENV', {
     is: 'production',
