@@ -179,6 +179,7 @@ import { PatientHealthSubcategoryService } from './health-subcategory/patient-he
     PatientNonOncologicalFollowUpsService,
     ClinicalOwnershipService,
     PatientHealthSubcategoryService,
+    PatientSocialReferralsService,
   ],
 })
 export class PatientsModule {}

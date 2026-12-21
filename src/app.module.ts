@@ -18,6 +18,8 @@ import { HealthCentersModule } from './modules/health-centers/health-centers.mod
 import { CatalogsModule } from './modules/catalogs/catalogs.module';
 import { ReferralsModule } from './modules/referrals/referrals.module';
 import { FollowUpsModule } from './modules/follow-ups/follow-ups.module';
+import { FollowUpCompletionModule } from './modules/follow-ups/completion/follow-up-completion.module';
+import { AmbientTransactionModule } from './shared/database/ambient-transaction.module';
 import { PsychooncologyAppointmentsModule } from './modules/psychooncology-appointments/psychooncology-appointments.module';
 import { RemindersModule } from './modules/reminders/reminders.module';
 import { UsersModule } from './modules/users/users.module';
@@ -100,6 +102,8 @@ import { SupportTicketsModule } from './modules/support-tickets/support-tickets.
     CatalogsModule,
     ReferralsModule,
     FollowUpsModule,
+    FollowUpCompletionModule,
+    AmbientTransactionModule,
     RemindersModule,
     EnrollmentsModule,
     PsychooncologyAppointmentsModule,
