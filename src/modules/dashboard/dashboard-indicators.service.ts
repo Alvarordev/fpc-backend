@@ -112,6 +112,54 @@ export class SqlParams {
   }
 }
 
+/**
+ * Shared dashboard filters (D3) over `patient` and `details`, as `AND ...`
+ * lines. `add` registers a value and returns its placeholder.
+ */
+export function patientFilterPredicate(
+  add: (value: unknown, cast: string) => string,
+  query: Pick<
+    DashboardIndicatorQueryDto,
+    | 'department'
+    | 'healthCenterId'
+    | 'agentId'
+    | 'healthPhase'
+    | 'healthSubcategory'
+  >,
+  options: { skipAgent?: boolean } = {},
+): string {
+  const parts: string[] = [];
+  const department = query.department
+    ?.trim()
+    .toUpperCase()
+    .replace(/\s+/g, '_');
+  if (department)
+    parts.push(`EXISTS (
+      SELECT 1 FROM patient_addresses address
+      WHERE address.patient_id = patient.id
+        AND address.is_primary = true
+        AND address.is_active = true
+        AND REPLACE(UPPER(BTRIM(address.department)), ' ', '_') = ${add(department, 'text')}
+    )`);
+  if (query.healthCenterId)
+    parts.push(
+      `details.primary_health_center_id = ${add(query.healthCenterId, 'uuid')}`,
+    );
+  if (query.agentId && !options.skipAgent)
+    parts.push(`EXISTS (
+      SELECT 1 FROM follow_ups agent_follow_up
+      WHERE agent_follow_up.subject_patient_id = patient.id
+        AND agent_follow_up.agent_id = ${add(query.agentId, 'uuid')}
+    )`);
+  if (query.healthPhase)
+    parts.push(`details.health_phase = ${add(query.healthPhase, 'text')}`);
+  if (query.healthSubcategory)
+    parts.push(
+      `details.health_subcategory = ${add(query.healthSubcategory, 'text')}`,
+    );
+  return parts.map((part) => `AND ${part}`).join('\n');
+}
+
 export interface CohortOptions {
   /** Keep patients inactive at the period end (abandonment, events, exports). */
   includeInactive?: boolean;
@@ -711,30 +759,24 @@ export class DashboardIndicatorsService {
   getBounds(query: DashboardIndicatorQueryDto): IndicatorBounds {
     if (query.from || query.to) {
       if (!query.from || !query.to)
-        throw new BadRequestException(
-          'Completa las dos fechas del rango.',
-        );
+        throw new BadRequestException('Completa las dos fechas del rango.');
       if (query.period || query.year || query.month)
         throw new BadRequestException(
           'Elige un periodo o un rango de fechas, no ambos.',
         );
       if (query.from >= query.to)
-        throw new BadRequestException('La fecha «Desde» debe ser anterior a «Hasta».');
+        throw new BadRequestException(
+          'La fecha «Desde» debe ser anterior a «Hasta».',
+        );
       return this.boundsFromDates(query.from, query.to);
     }
 
     if (!query.period || query.year === undefined)
-      throw new BadRequestException(
-        'Elige un periodo o un rango de fechas.',
-      );
+      throw new BadRequestException('Elige un periodo o un rango de fechas.');
     if (query.period === DashboardPeriod.MONTH && query.month === undefined)
-      throw new BadRequestException(
-        'Elige el mes.',
-      );
+      throw new BadRequestException('Elige el mes.');
     if (query.period === DashboardPeriod.YEAR && query.month !== undefined)
-      throw new BadRequestException(
-        'El mes solo aplica al periodo mensual.',
-      );
+      throw new BadRequestException('El mes solo aplica al periodo mensual.');
 
     const month = query.period === DashboardPeriod.MONTH ? query.month! : 1;
     const fromDate = this.dateString(query.year, month);
@@ -870,36 +912,11 @@ export class DashboardIndicatorsService {
     query: DashboardIndicatorQueryDto,
     options: { skipAgent?: boolean } = {},
   ): string {
-    const parts: string[] = [];
-    const department = query.department
-      ?.trim()
-      .toUpperCase()
-      .replace(/\s+/g, '_');
-    if (department)
-      parts.push(`EXISTS (
-        SELECT 1 FROM patient_addresses address
-        WHERE address.patient_id = patient.id
-          AND address.is_primary = true
-          AND address.is_active = true
-          AND REPLACE(UPPER(BTRIM(address.department)), ' ', '_') = ${p.add(department, 'text')}
-      )`);
-    if (query.healthCenterId)
-      parts.push(
-        `details.primary_health_center_id = ${p.add(query.healthCenterId, 'uuid')}`,
-      );
-    if (query.agentId && !options.skipAgent)
-      parts.push(`EXISTS (
-        SELECT 1 FROM follow_ups agent_follow_up
-        WHERE agent_follow_up.subject_patient_id = patient.id
-          AND agent_follow_up.agent_id = ${p.add(query.agentId, 'uuid')}
-      )`);
-    if (query.healthPhase)
-      parts.push(`details.health_phase = ${p.add(query.healthPhase, 'text')}`);
-    if (query.healthSubcategory)
-      parts.push(
-        `details.health_subcategory = ${p.add(query.healthSubcategory, 'text')}`,
-      );
-    return parts.map((part) => `AND ${part}`).join('\n');
+    return patientFilterPredicate(
+      (value, cast) => p.add(value, cast),
+      query,
+      options,
+    );
   }
 
   /**
