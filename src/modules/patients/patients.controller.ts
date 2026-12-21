@@ -32,6 +32,10 @@ import { LinkCompanionDto } from './dto/link-companion.dto';
 import { UpdateCompanionLinkDto } from './dto/update-companion-link.dto';
 import { DeactivatePatientDto } from './dto/deactivate-patient.dto';
 import { ListPatientsDto } from './dto/list-patients.dto';
+import {
+  PatientFacetsQueryDto,
+  PatientFacetsResponseDto,
+} from './dto/patient-facets.dto';
 import { UpdatePatientDto } from './dto/update-patient.dto';
 import { UpsertPatientDetailsDto } from './dto/upsert-patient-details.dto';
 import {
@@ -209,6 +213,23 @@ export class PatientsController {
     return CompanionPatientResponseDto.from(
       await this.patientsService.updateCompanionLink(id, linkId, input),
     );
+  }
+
+  @Get('facets')
+  @Roles(...PATIENT_READ_ROLES)
+  @ApiOperation({
+    summary: 'Patient list facets',
+    description:
+      'Activity counts and the distinct diagnosis, health center and department options among patients matching the given filters. Each option list ignores its own filter so the current selection stays selectable.',
+  })
+  @ApiOkResponse({ type: PatientFacetsResponseDto })
+  @ApiUnauthorizedResponse()
+  @ApiForbiddenResponse()
+  async facets(
+    @Query() filters: PatientFacetsQueryDto,
+    @CurrentUser() user: User,
+  ): Promise<PatientFacetsResponseDto> {
+    return this.patientsService.findFacets(filters, user);
   }
 
   @Get(':id/companions')

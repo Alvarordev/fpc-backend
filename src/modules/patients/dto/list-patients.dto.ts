@@ -19,6 +19,14 @@ import { PatientStatus } from '../../../database/entities/patient-status.enum';
 
 export const UNASSIGNED_HEALTH_SUBCATEGORY = 'UNASSIGNED' as const;
 
+export const PATIENT_FOLLOW_UP_FILTERS = [
+  'none',
+  'overdue',
+  'scheduled',
+  'stale',
+] as const;
+export type PatientFollowUpFilter = (typeof PATIENT_FOLLOW_UP_FILTERS)[number];
+
 const queryBoolean = ({ value }: { value: unknown }): unknown =>
   value === 'true' ? true : value === 'false' ? false : value;
 
@@ -45,6 +53,15 @@ export class ListPatientsDto {
   @Transform(queryBoolean)
   @IsBoolean()
   hasPendingFollowUps?: boolean;
+
+  @ApiPropertyOptional({
+    enum: PATIENT_FOLLOW_UP_FILTERS,
+    description:
+      'Latest follow-up: none (no follow-ups), overdue, scheduled, or stale (latest follow-up is not scheduled and its date is 30 or more days ago, Lima time).',
+  })
+  @IsOptional()
+  @IsIn(PATIENT_FOLLOW_UP_FILTERS)
+  followUp?: PatientFollowUpFilter;
 
   @ApiPropertyOptional({ minimum: 0, maximum: 130 })
   @IsOptional()
