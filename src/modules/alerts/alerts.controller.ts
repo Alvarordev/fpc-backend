@@ -161,7 +161,7 @@ export class AlertsController {
   }
 
   @Patch(':id/resolve')
-  @Roles(UserRole.FOUNDATION)
+  @Roles(UserRole.FOUNDATION, UserRole.ADMIN)
   @ApiOperation({
     summary: 'Resolve an alert, recording the procedure followed',
   })
@@ -169,7 +169,8 @@ export class AlertsController {
   @ApiOkResponse({ type: AlertResponseDto })
   @ApiBadRequestResponse({ description: 'resolutionNotes is required' })
   @ApiForbiddenResponse({
-    description: 'Esta acción la puede hacer solo la fundación.',
+    description:
+      'Esta acción la puede hacer solo la fundación o un administrador.',
   })
   @ApiConflictResponse({ description: 'La alerta ya está resuelta.' })
   @ApiNotFoundResponse({ description: 'No se encontró la alerta.' })

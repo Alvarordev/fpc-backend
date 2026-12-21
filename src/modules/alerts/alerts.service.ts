@@ -281,9 +281,9 @@ export class AlertsService {
   }
 
   async resolve(id: string, input: ResolveAlertDto, user: User) {
-    if (user.role !== UserRole.FOUNDATION)
+    if (user.role !== UserRole.FOUNDATION && user.role !== UserRole.ADMIN)
       throw new ForbiddenException(
-        'Esta acción la puede hacer solo la fundación.',
+        'Esta acción la puede hacer solo la fundación o un administrador.',
       );
     await this.findOne(id, user);
     const actor = await this.events.actorFor(user);
