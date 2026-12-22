@@ -32,8 +32,8 @@ jobs:
           context: .
           push: true
           tags: |
-            ghcr.io/alvarordev/fpc-backend:dev-${{ github.sha }}
-            ghcr.io/alvarordev/fpc-backend:dev-latest
+            ghcr.io/soluciones-inteligentes-scs/fpc-backend:dev-${{ github.sha }}
+            ghcr.io/soluciones-inteligentes-scs/fpc-backend:dev-latest
           cache-from: type=gha
           cache-to: type=gha,mode=max
 

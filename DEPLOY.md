@@ -6,10 +6,10 @@ GitHub Actions construye y publica solamente la imagen del backend. Dokploy no
 construye el repositorio: hace pull de la imagen y despliega cuando recibe el
 webhook.
 
-| Rama      | Entorno    | Imagen que debe usar Dokploy                 |
-| --------- | ---------- | -------------------------------------------- |
-| `develop` | staging    | `ghcr.io/alvarordev/fpc-backend:dev-latest`  |
-| `main`    | production | `ghcr.io/alvarordev/fpc-backend:prod-latest` |
+| Rama      | Entorno    | Imagen que debe usar Dokploy                                  |
+| --------- | ---------- | ------------------------------------------------------------- |
+| `develop` | staging    | `ghcr.io/soluciones-inteligentes-scs/fpc-backend:dev-latest`  |
+| `main`    | production | `ghcr.io/soluciones-inteligentes-scs/fpc-backend:prod-latest` |
 
 Cada ejecución también publica un tag inmutable con el SHA completo:
 `dev-<sha>` o `prod-<sha>`. Estos tags sirven para rollback. El workflow de
