@@ -80,7 +80,7 @@ npm run seed:staging
 ```
 
 En producción / Dokploy staging exige `SEED_STAGING_FORCE=true`. Ver
-[`DEPLOY.md`](DEPLOY.md) y [`spec/catalogs.md`](spec/catalogs.md).
+[`DEPLOY.md`](DEPLOY.md).
 
 ## Variables de entorno
 

@@ -19,6 +19,7 @@ import { User } from '../../../database/entities/user.entity';
 import { VolunteerAvailability } from '../../../database/entities/volunteer-availability.entity';
 import { CreateVolunteerAvailabilityDto } from './dto/create-volunteer-availability.dto';
 import { CreateRecurringAvailabilityDto } from './dto/create-recurring-availability.dto';
+import { CreateAvailabilityBatchDto } from './dto/create-availability-batch.dto';
 import {
   RecurringAvailabilityResponseDto,
   RemoveRecurrenceResponseDto,
@@ -45,7 +46,9 @@ export class VolunteerAvailabilityController {
   @ApiOperation({ summary: 'Create a volunteer availability slot' })
   @ApiParam({ name: 'volunteerId', format: 'uuid' })
   @ApiCreatedResponse({ type: VolunteerAvailabilityResponseDto })
-  @ApiBadRequestResponse({ description: 'La hora de fin debe ser posterior a la de inicio.' })
+  @ApiBadRequestResponse({
+    description: 'La hora de fin debe ser posterior a la de inicio.',
+  })
   @ApiConflictResponse({
     description: 'Volunteer is inactive or the slot overlaps an existing slot',
   })
@@ -59,6 +62,36 @@ export class VolunteerAvailabilityController {
     @CurrentUser() user: User,
   ) {
     return this.service.create(volunteerId, dto, user).then(this.toResponse);
+  }
+
+  @Post('batch')
+  @Roles(...ACCESS)
+  @ApiOperation({
+    summary: 'Create several availability slots at once',
+    description:
+      'All or nothing: if any slot is invalid or overlaps an existing one, none is saved.',
+  })
+  @ApiParam({ name: 'volunteerId', format: 'uuid' })
+  @ApiCreatedResponse({ type: VolunteerAvailabilityResponseDto, isArray: true })
+  @ApiBadRequestResponse({
+    description:
+      'A slot ends before it starts, is in the past, or slots overlap each other',
+  })
+  @ApiConflictResponse({
+    description: 'Volunteer is inactive or a slot overlaps an existing slot',
+  })
+  @ApiForbiddenResponse({
+    description: 'Solo puedes gestionar tu propia disponibilidad.',
+  })
+  @ApiNotFoundResponse({ description: 'No se encontró el voluntario.' })
+  createBatch(
+    @Param('volunteerId') volunteerId: string,
+    @Body() dto: CreateAvailabilityBatchDto,
+    @CurrentUser() user: User,
+  ) {
+    return this.service
+      .createBatch(volunteerId, dto, user)
+      .then((items) => items.map(this.toResponse));
   }
 
   @Post('recurring')

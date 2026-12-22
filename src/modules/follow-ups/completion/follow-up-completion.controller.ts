@@ -10,6 +10,7 @@ import {
 import {
   ApiBadRequestResponse,
   ApiBearerAuth,
+  ApiConflictResponse,
   ApiForbiddenResponse,
   ApiNotFoundResponse,
   ApiOkResponse,
@@ -47,6 +48,9 @@ export class FollowUpCompletionController {
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiOkResponse({ type: CompleteFollowUpResponseDto })
   @ApiBadRequestResponse()
+  @ApiConflictResponse({
+    description: 'El seguimiento ya se completó o fue cancelado.',
+  })
   @ApiUnauthorizedResponse()
   @ApiForbiddenResponse()
   @ApiNotFoundResponse({ description: 'No se encontró el seguimiento.' })

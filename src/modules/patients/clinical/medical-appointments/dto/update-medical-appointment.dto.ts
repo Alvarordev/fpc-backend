@@ -1,3 +1,4 @@
+import { ApiPropertyOptional } from '@nestjs/swagger';
 import {
   IsBoolean,
   IsDateString,
@@ -20,12 +21,28 @@ export class UpdateMedicalAppointmentDto {
   @IsOptional() @IsUUID() healthCenterId?: string;
   @IsOptional() @IsDateString() appointmentDate?: string;
   @IsOptional() @Matches(APPOINTMENT_TIME_PATTERN) appointmentTime?: string;
-  @IsOptional() @IsDateString() nextAppointmentDate?: string;
-  @IsOptional() @IsString() @MaxLength(255) nextAppointmentSpecialty?: string;
+  @ApiPropertyOptional({ format: 'date', nullable: true })
+  @IsOptional()
+  @IsDateString()
+  nextAppointmentDate?: string | null;
+  @ApiPropertyOptional({ nullable: true })
+  @IsOptional()
+  @IsString()
+  @MaxLength(255)
+  nextAppointmentSpecialty?: string | null;
   @IsOptional() @IsBoolean() hasReferralSheet?: boolean;
-  @IsOptional() @IsString() referredTo?: string;
-  @IsOptional() @IsString() referralNotProvidedReason?: string;
-  @IsOptional() @IsString() difficulties?: string;
+  @ApiPropertyOptional({ nullable: true })
+  @IsOptional()
+  @IsString()
+  referredTo?: string | null;
+  @ApiPropertyOptional({ nullable: true })
+  @IsOptional()
+  @IsString()
+  referralNotProvidedReason?: string | null;
+  @ApiPropertyOptional({ nullable: true })
+  @IsOptional()
+  @IsString()
+  difficulties?: string | null;
   @IsOptional() @IsBoolean() isFirstConsultation?: boolean;
   @IsOptional() @IsBoolean() attendedViaSepa?: boolean;
   @IsOptional() @IsBoolean() referredViaSepa?: boolean;

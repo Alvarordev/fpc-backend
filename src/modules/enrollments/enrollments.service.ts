@@ -802,7 +802,7 @@ export class EnrollmentsService {
     const enrolledOn =
       'enrolledOn' in input && input.enrolledOn
         ? input.enrolledOn.slice(0, 10)
-        : new Date().toISOString().slice(0, 10);
+        : dateOnlyInLima(new Date());
     if (
       input.firstTreatmentDate &&
       input.firstTreatmentDate.slice(0, 10) > enrolledOn
