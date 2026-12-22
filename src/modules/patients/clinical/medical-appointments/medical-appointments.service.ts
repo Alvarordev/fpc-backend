@@ -204,6 +204,7 @@ export class MedicalAppointmentsService {
     query
       .orderBy('appointment.appointment_date', 'DESC', 'NULLS LAST')
       .addOrderBy('appointment.created_at', 'DESC')
+      .addOrderBy('appointment.id', 'DESC')
       .skip(filters.offset)
       .take(filters.limit);
 

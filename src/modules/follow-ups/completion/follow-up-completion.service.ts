@@ -1,5 +1,12 @@
-import { BadRequestException, HttpException, Injectable } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  HttpException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { DataSource } from 'typeorm';
+import { FollowUp } from '../../../database/entities/follow-up.entity';
 import { FollowUpStatus } from '../../../database/entities/follow-up.enums';
 import { User } from '../../../database/entities/user.entity';
 import {
@@ -68,12 +75,20 @@ export class FollowUpCompletionService {
     input: CompleteFollowUpDto,
     user: User,
   ): Promise<CompleteFollowUpResponseDto> {
-    const followUp = await this.followUps.findOne(followUpId);
-    const patientId = followUp.subjectPatientId;
-    await this.access.assertCanWrite([patientId], user, [followUpId]);
-    const linked = { followUpId };
-
     return runInAmbientTransaction(this.dataSource, async (manager) => {
+      const followUp = await manager.findOne(FollowUp, {
+        where: { id: followUpId },
+        lock: { mode: 'pessimistic_write' },
+      });
+      if (!followUp)
+        throw new NotFoundException('No se encontró el seguimiento.');
+      const patientId = followUp.subjectPatientId;
+      await this.access.assertCanWrite([patientId], user, [followUpId]);
+      if (followUp.status === FollowUpStatus.COMPLETED)
+        throw new ConflictException('Este seguimiento ya fue completado.');
+      if (followUp.status === FollowUpStatus.CANCELLED)
+        throw new ConflictException('Este seguimiento fue cancelado.');
+      const linked = { followUpId };
       const warnings: CompleteFollowUpWarningDto[] = [];
 
       if (input.details && Object.keys(input.details).length > 0)

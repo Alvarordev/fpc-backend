@@ -42,9 +42,23 @@ export class AgentsService {
     return agent;
   }
   async update(id: string, input: UpdateAgentDto): Promise<Agent> {
-    const agent = await this.findById(id);
-    Object.assign(agent, input);
-    return this.agentsRepository.save(agent);
+    const { email, ...profileFields } = input;
+    return this.dataSource.transaction(async (manager) => {
+      const profiles = manager.getRepository(Agent);
+      const profile = await profiles.findOne({
+        where: { id },
+        relations: { user: true },
+      });
+      if (!profile) throw new NotFoundException('No se encontró el agente.');
+      if (email != null) {
+        profile.user = await this.usersService.updateEmail(
+          profile.userId,
+          email,
+          manager,
+        );
+      }
+      return profiles.save(Object.assign(profile, profileFields));
+    });
   }
   async deactivate(id: string): Promise<Agent> {
     const agent = await this.findById(id);

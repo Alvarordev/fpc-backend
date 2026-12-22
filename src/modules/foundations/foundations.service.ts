@@ -57,8 +57,23 @@ export class FoundationsService {
   }
 
   async update(id: string, input: UpdateFoundationDto): Promise<Foundation> {
-    const foundation = await this.findById(id);
-    Object.assign(foundation, input);
-    return this.foundationsRepository.save(foundation);
+    const { email, ...profileFields } = input;
+    return this.dataSource.transaction(async (manager) => {
+      const profiles = manager.getRepository(Foundation);
+      const profile = await profiles.findOne({
+        where: { id },
+        relations: { user: true },
+      });
+      if (!profile)
+        throw new NotFoundException('No se encontró el perfil de fundación.');
+      if (email != null) {
+        profile.user = await this.usersService.updateEmail(
+          profile.userId,
+          email,
+          manager,
+        );
+      }
+      return profiles.save(Object.assign(profile, profileFields));
+    });
   }
 }

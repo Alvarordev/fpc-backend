@@ -129,8 +129,16 @@ export class UsersService {
     return this.usersRepository.save(user);
   }
 
-  async updateEmail(id: string, email: string): Promise<User> {
-    const user = await this.findById(id);
+  async updateEmail(
+    id: string,
+    email: string,
+    manager: EntityManager,
+  ): Promise<User> {
+    const users = manager.getRepository(User);
+    const user = await users.findOne({
+      where: { id },
+      lock: { mode: 'pessimistic_write' },
+    });
 
     if (!user) {
       throw new NotFoundException('No se encontró el usuario.');
@@ -145,7 +153,7 @@ export class UsersService {
       return user;
     }
 
-    const existingUser = await this.usersRepository.findOne({
+    const existingUser = await users.findOne({
       where: { email: normalized, id: Not(id) },
     });
     if (existingUser) {
@@ -153,7 +161,7 @@ export class UsersService {
     }
 
     user.email = normalized;
-    return this.usersRepository.save(user);
+    return users.save(user);
   }
 
   async setActive(id: string, isActive: boolean): Promise<User> {

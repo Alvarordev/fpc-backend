@@ -212,7 +212,7 @@ SEED_STAGING_FORCE=true node dist/database/seeds/staging.seed.js
 Staging corre con `NODE_ENV=production` en Dokploy; sin
 `SEED_STAGING_FORCE=true` el script se niega a correr.
 
-Detalle del contrato de catálogos: [`spec/catalogs.md`](spec/catalogs.md).
+Las rutas y los esquemas de catálogos están en el [contrato OpenAPI](openapi/openapi.json).
 
 ## Healthcheck
 
