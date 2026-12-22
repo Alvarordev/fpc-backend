@@ -9,6 +9,7 @@ import {
 export class PsychooncologyAppointmentResponseDto {
   @ApiProperty({ format: 'uuid' }) id!: string;
   @ApiProperty({ format: 'uuid' }) patientId!: string;
+  @ApiProperty({ nullable: true }) patientFullName!: string | null;
   @ApiProperty({ enum: AppointmentBeneficiaryType })
   beneficiaryType!: AppointmentBeneficiaryType;
   @ApiProperty({ format: 'uuid', nullable: true })
@@ -62,4 +63,12 @@ export class PsychooncologyAppointmentResponseDto {
   @ApiProperty({ format: 'date-time' }) createdAt!: Date;
   @ApiProperty({ format: 'date-time' }) updatedAt!: Date;
   @ApiProperty() isHistorical!: boolean;
+}
+
+export class PsychooncologyAppointmentListResponseDto {
+  @ApiProperty({ type: PsychooncologyAppointmentResponseDto, isArray: true })
+  data!: PsychooncologyAppointmentResponseDto[];
+
+  @ApiProperty({ minimum: 0 })
+  total!: number;
 }

@@ -6,6 +6,7 @@ import {
   IsString,
   IsUUID,
   Matches,
+  Max,
   MaxLength,
   Min,
 } from 'class-validator';
@@ -50,6 +51,7 @@ export class ProspectQuery {
   @IsOptional() @IsUUID() agentId?: string;
   @IsOptional() @IsIn(['all', 'mine']) pending?: string;
   @IsOptional() @Type(() => Number) @IsInt() @Min(0) offset?: number;
+  @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(100) limit?: number;
 }
 export class ReferralInput {
   @IsString() @Matches(/\S/) @MaxLength(150) source!: string;
