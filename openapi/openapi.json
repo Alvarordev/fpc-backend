@@ -10635,6 +10635,72 @@
         ]
       }
     },
+    "/volunteers/{volunteerId}/availability/batch": {
+      "post": {
+        "description": "All or nothing: if any slot is invalid or overlaps an existing one, none is saved.",
+        "operationId": "VolunteerAvailabilityController_createBatch",
+        "parameters": [
+          {
+            "name": "volunteerId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateAvailabilityBatchDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/VolunteerAvailabilityResponseDto"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A slot ends before it starts, is in the past, or slots overlap each other"
+          },
+          "401": {
+            "description": "JWT missing, invalid, or expired"
+          },
+          "403": {
+            "description": "Solo puedes gestionar tu propia disponibilidad."
+          },
+          "404": {
+            "description": "No se encontró el voluntario."
+          },
+          "409": {
+            "description": "Volunteer is inactive or a slot overlaps an existing slot"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Create several availability slots at once",
+        "tags": [
+          "volunteer-availability"
+        ]
+      }
+    },
     "/volunteers/{volunteerId}/availability/recurring": {
       "post": {
         "operationId": "VolunteerAvailabilityController_createRecurring",
@@ -21222,6 +21288,28 @@
       "UpdateMedicalAppointmentDto": {
         "type": "object",
         "properties": {
+          "nextAppointmentDate": {
+            "type": "string",
+            "nullable": true,
+            "format": "date"
+          },
+          "nextAppointmentSpecialty": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 255
+          },
+          "referredTo": {
+            "type": "string",
+            "nullable": true
+          },
+          "referralNotProvidedReason": {
+            "type": "string",
+            "nullable": true
+          },
+          "difficulties": {
+            "type": "string",
+            "nullable": true
+          },
           "healthCenterId": {
             "type": "string",
             "format": "uuid"
@@ -21232,24 +21320,8 @@
           "appointmentTime": {
             "type": "string"
           },
-          "nextAppointmentDate": {
-            "type": "string"
-          },
-          "nextAppointmentSpecialty": {
-            "type": "string",
-            "maxLength": 255
-          },
           "hasReferralSheet": {
             "type": "boolean"
-          },
-          "referredTo": {
-            "type": "string"
-          },
-          "referralNotProvidedReason": {
-            "type": "string"
-          },
-          "difficulties": {
-            "type": "string"
           },
           "isFirstConsultation": {
             "type": "boolean"
@@ -26688,6 +26760,22 @@
           "recurrenceId",
           "isHistorical",
           "createdAt"
+        ]
+      },
+      "CreateAvailabilityBatchDto": {
+        "type": "object",
+        "properties": {
+          "slots": {
+            "minItems": 1,
+            "maxItems": 200,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CreateVolunteerAvailabilityDto"
+            }
+          }
+        },
+        "required": [
+          "slots"
         ]
       },
       "CreateRecurringAvailabilityDto": {

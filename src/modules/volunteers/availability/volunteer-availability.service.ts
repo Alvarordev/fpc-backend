@@ -17,6 +17,7 @@ import {
 import { Volunteer } from '../../../database/entities/volunteer.entity';
 import { CreateVolunteerAvailabilityDto } from './dto/create-volunteer-availability.dto';
 import { CreateRecurringAvailabilityDto } from './dto/create-recurring-availability.dto';
+import { CreateAvailabilityBatchDto } from './dto/create-availability-batch.dto';
 import { dateOnlyInLima } from '../../../shared/date-only/date-only.util';
 
 const MAX_RECURRENCE_DAYS = 366;
@@ -41,9 +42,13 @@ export class VolunteerAvailabilityService {
     const today = dateOnlyInLima(new Date());
     const startDate = input.startDate ?? today;
     if (startDate < today)
-      throw new BadRequestException('La fecha de inicio no puede estar en el pasado.');
+      throw new BadRequestException(
+        'La fecha de inicio no puede estar en el pasado.',
+      );
     if (input.endDate < startDate)
-      throw new BadRequestException('La fecha de fin no puede ser anterior a la de inicio.');
+      throw new BadRequestException(
+        'La fecha de fin no puede ser anterior a la de inicio.',
+      );
     const [startHour, startMinute] = input.startTime.split(':').map(Number);
     if (startHour * 60 + startMinute + input.hours * 60 > 24 * 60)
       throw new BadRequestException('El bloque debe terminar el mismo día.');
@@ -133,7 +138,8 @@ export class VolunteerAvailabilityService {
         today: dateOnlyInLima(new Date()),
       })
       .getMany();
-    if (!slots.length) throw new NotFoundException('No se encontró la serie de horarios.');
+    if (!slots.length)
+      throw new NotFoundException('No se encontró la serie de horarios.');
     const free = slots.filter(
       (slot) => slot.status === AvailabilityStatus.AVAILABLE,
     );
@@ -147,6 +153,89 @@ export class VolunteerAvailabilityService {
     return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:00`;
   }
 
+  async createBatch(
+    volunteerId: string,
+    input: CreateAvailabilityBatchDto,
+    user: User,
+  ) {
+    await this.assertScope(volunteerId, user);
+    const toSeconds = (time: string) => {
+      const [h, m, sec = 0] = time.split(':').map(Number);
+      return h * 3600 + m * 60 + sec;
+    };
+    const slots = input.slots.map((slot) => ({
+      ...slot,
+      start: toSeconds(slot.startTime),
+      end: toSeconds(slot.endTime),
+    }));
+    if (slots.some((slot) => slot.end <= slot.start))
+      throw new BadRequestException(
+        'En cada horario la hora de fin debe ser posterior a la de inicio.',
+      );
+    const today = dateOnlyInLima(new Date());
+    if (slots.some((slot) => slot.date < today))
+      throw new BadRequestException(
+        'No se puede agregar disponibilidad en días pasados.',
+      );
+    const overlaps = (
+      a: { date: string; start: number; end: number },
+      b: { date: string; start: number; end: number },
+    ) => a.date === b.date && a.start < b.end && a.end > b.start;
+    if (
+      slots.some((slot, index) =>
+        slots.slice(index + 1).some((other) => overlaps(slot, other)),
+      )
+    )
+      throw new BadRequestException('Hay horarios que se cruzan entre sí.');
+
+    const dates = [...new Set(slots.map((slot) => slot.date))];
+    return this.dataSource.transaction(async (manager) => {
+      const repository = manager.getRepository(VolunteerAvailability);
+      const existing = await repository
+        .createQueryBuilder('availability')
+        .where('availability.volunteer_id = :volunteerId', { volunteerId })
+        .andWhere('availability.date IN (:...dates)', { dates })
+        .andWhere('availability.start_time IS NOT NULL')
+        .getMany();
+      const conflicts = slots.filter((slot) =>
+        existing.some((item) =>
+          overlaps(slot, {
+            date: item.date,
+            start: toSeconds(item.startTime!),
+            end: toSeconds(item.endTime!),
+          }),
+        ),
+      );
+      if (conflicts.length)
+        throw new ConflictException(
+          conflicts.length === 1
+            ? `El horario del ${conflicts[0].date} de ${conflicts[0].startTime.slice(0, 5)} a ${conflicts[0].endTime.slice(0, 5)} se cruza con otro que ya existe. No se guardó ningún horario.`
+            : `${conflicts.length} horarios se cruzan con otros que ya existen. No se guardó ningún horario.`,
+        );
+      try {
+        return await repository.save(
+          input.slots.map((slot) =>
+            repository.create({
+              ...slot,
+              volunteerId,
+              status: AvailabilityStatus.AVAILABLE,
+            }),
+          ),
+        );
+      } catch (error) {
+        const databaseError = error as { driverError?: { code?: string } };
+        if (
+          error instanceof QueryFailedError &&
+          ['23505', '23P01'].includes(databaseError.driverError?.code ?? '')
+        )
+          throw new ConflictException(
+            'Algún horario se cruza con otro que ya existe. No se guardó ningún horario.',
+          );
+        throw error;
+      }
+    });
+  }
+
   async create(
     volunteerId: string,
     input: CreateVolunteerAvailabilityDto,
@@ -154,7 +243,9 @@ export class VolunteerAvailabilityService {
   ) {
     await this.assertScope(volunteerId, user);
     if (input.endTime <= input.startTime)
-      throw new BadRequestException('La hora de fin debe ser posterior a la de inicio.');
+      throw new BadRequestException(
+        'La hora de fin debe ser posterior a la de inicio.',
+      );
 
     const conflicting = await this.availability
       .createQueryBuilder('availability')
@@ -206,7 +297,9 @@ export class VolunteerAvailabilityService {
     });
     if (!item) throw new NotFoundException('No se encontró el horario.');
     if (item.status === AvailabilityStatus.RESERVED)
-      throw new ConflictException('No puedes eliminar un horario que ya tiene una cita.');
+      throw new ConflictException(
+        'No puedes eliminar un horario que ya tiene una cita.',
+      );
     await this.availability.remove(item);
   }
 
@@ -214,7 +307,8 @@ export class VolunteerAvailabilityService {
     const volunteer = await this.volunteers.findOne({
       where: { id: volunteerId },
     });
-    if (!volunteer) throw new NotFoundException('No se encontró el voluntario.');
+    if (!volunteer)
+      throw new NotFoundException('No se encontró el voluntario.');
     if (volunteer.isAnonymous)
       throw new BadRequestException(
         'El voluntario anónimo no puede tener disponibilidad.',
