@@ -544,6 +544,10 @@ export class RemindersService {
       query.andWhere('reminder.subject_patient_id = :patientId', {
         patientId: filters.patientId,
       });
+    if (filters.status)
+      query.andWhere('reminder.status = :reminderStatus', {
+        reminderStatus: filters.status,
+      });
     return query.getMany();
   }
 

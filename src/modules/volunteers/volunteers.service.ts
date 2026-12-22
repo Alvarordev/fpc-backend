@@ -86,18 +86,25 @@ export class VolunteersService {
     return volunteer;
   }
   async update(id: string, input: UpdateVolunteerDto): Promise<Volunteer> {
-    const volunteer = await this.findById(id);
-    if (input.email !== undefined) {
-      const updatedUser = await this.usersService.updateEmail(
-        volunteer.userId,
-        input.email,
-      );
-      volunteer.email = updatedUser.email;
-    }
-    const profileFields = { ...input };
-    delete profileFields.email;
-    Object.assign(volunteer, profileFields);
-    return this.volunteersRepository.save(volunteer);
+    const { email, ...profileFields } = input;
+    return this.dataSource.transaction(async (manager) => {
+      const profiles = manager.getRepository(Volunteer);
+      const profile = await profiles.findOne({
+        where: { id },
+        relations: { user: true },
+      });
+      if (!profile)
+        throw new NotFoundException('No se encontró el voluntario.');
+      if (email != null) {
+        profile.user = await this.usersService.updateEmail(
+          profile.userId,
+          email,
+          manager,
+        );
+        profile.email = profile.user.email;
+      }
+      return profiles.save(Object.assign(profile, profileFields));
+    });
   }
   async deactivate(id: string): Promise<Volunteer> {
     const volunteer = await this.findById(id);

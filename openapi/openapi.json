@@ -4285,6 +4285,9 @@
           },
           "404": {
             "description": "No se encontró el seguimiento."
+          },
+          "409": {
+            "description": "El seguimiento ya se completó o fue cancelado."
           }
         },
         "security": [
@@ -9854,6 +9857,19 @@
       "get": {
         "operationId": "RemindersController_all",
         "parameters": [
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "PENDING",
+                "DONE",
+                "DISMISSED"
+              ]
+            }
+          },
           {
             "name": "patientId",
             "required": false,
@@ -16169,6 +16185,10 @@
       "UpdateAgentDto": {
         "type": "object",
         "properties": {
+          "email": {
+            "type": "string",
+            "format": "email"
+          },
           "fullName": {
             "type": "string",
             "maxLength": 255
@@ -16257,6 +16277,10 @@
       "UpdateFoundationDto": {
         "type": "object",
         "properties": {
+          "email": {
+            "type": "string",
+            "format": "email"
+          },
           "firstName": {
             "type": "string",
             "maxLength": 255
