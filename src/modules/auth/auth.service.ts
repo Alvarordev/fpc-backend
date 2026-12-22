@@ -17,15 +17,11 @@ export interface AuthenticatedUser {
   role: User['role'];
 }
 
-export interface LoginResult {
+export interface SessionTokens {
   accessToken: string;
+  accessTokenExpiresAt: Date;
   refreshToken: string;
   user: AuthenticatedUser;
-}
-
-export interface RefreshResult {
-  accessToken: string;
-  refreshToken: string;
 }
 
 @Injectable()
@@ -50,7 +46,7 @@ export class AuthService {
     return passwordMatches ? user : null;
   }
 
-  async login(email: string, password: string): Promise<LoginResult> {
+  async login(email: string, password: string): Promise<SessionTokens> {
     const user = await this.validateUser(email, password);
 
     if (!user) {
@@ -63,13 +59,13 @@ export class AuthService {
     );
 
     return {
-      accessToken: await this.createAccessToken(user),
+      ...(await this.createAccessToken(user)),
       refreshToken: refreshToken.value,
       user: this.toAuthenticatedUser(user),
     };
   }
 
-  async refresh(tokenValue: string): Promise<RefreshResult> {
+  async refresh(tokenValue: string): Promise<SessionTokens> {
     const tokenHash = this.hashToken(tokenValue);
 
     const result = await this.dataSource.transaction(async (manager) => {
@@ -114,8 +110,9 @@ export class AuthService {
       await repository.save(currentToken);
 
       return {
-        accessToken: await this.createAccessToken(user),
+        ...(await this.createAccessToken(user)),
         refreshToken: nextToken.value,
+        user: this.toAuthenticatedUser(user),
       };
     });
 
@@ -160,8 +157,38 @@ export class AuthService {
     };
   }
 
-  private async createAccessToken(user: User): Promise<string> {
-    return this.jwtService.signAsync({ sub: user.id, role: user.role });
+  getAccessCookieName(): string {
+    return this.configService.getOrThrow<string>('ACCESS_TOKEN_COOKIE_NAME');
+  }
+
+  getAccessCookieOptions(): CookieOptions {
+    const isProduction =
+      this.configService.getOrThrow<string>('NODE_ENV') === 'production';
+
+    return {
+      httpOnly: true,
+      secure: isProduction,
+      sameSite: isProduction ? 'none' : 'lax',
+      path: '/',
+      maxAge: this.accessTokenMaxAge(),
+    };
+  }
+
+  private accessTokenMaxAge(): number {
+    return ms(this.configService.getOrThrow<ms.StringValue>('JWT_EXPIRES_IN'));
+  }
+
+  private async createAccessToken(
+    user: User,
+  ): Promise<{ accessToken: string; accessTokenExpiresAt: Date }> {
+    const accessTokenExpiresAt = new Date(
+      Date.now() + this.accessTokenMaxAge(),
+    );
+    const accessToken = await this.jwtService.signAsync({
+      sub: user.id,
+      role: user.role,
+    });
+    return { accessToken, accessTokenExpiresAt };
   }
 
   private async createRefreshToken(

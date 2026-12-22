@@ -12,10 +12,14 @@ class AuthenticatedUserResponseDto {
   role!: UserRole;
 }
 
-export class LoginResponseDto {
-  @ApiProperty()
-  accessToken!: string;
-
+export class SessionResponseDto {
   @ApiProperty({ type: AuthenticatedUserResponseDto })
   user!: AuthenticatedUserResponseDto;
+
+  @ApiProperty({
+    format: 'date-time',
+    description:
+      'When the access token cookie expires. The token itself travels only in an httpOnly cookie.',
+  })
+  accessTokenExpiresAt!: string;
 }

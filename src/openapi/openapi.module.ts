@@ -29,6 +29,8 @@ import { TalkInterestsController } from '../modules/talk-interests/talk-interest
 import { TalkInterestsService } from '../modules/talk-interests/talk-interests.service';
 import { EnrollmentsService } from '../modules/enrollments/enrollments.service';
 import { FollowUpsController } from '../modules/follow-ups/follow-ups.controller';
+import { FollowUpCompletionController } from '../modules/follow-ups/completion/follow-up-completion.controller';
+import { FollowUpCompletionService } from '../modules/follow-ups/completion/follow-up-completion.service';
 import { FollowUpsService } from '../modules/follow-ups/follow-ups.service';
 import { HealthCentersController } from '../modules/health-centers/health-centers.controller';
 import { HealthCentersService } from '../modules/health-centers/health-centers.service';
@@ -116,6 +118,7 @@ import { SupportTicketsService } from '../modules/support-tickets/support-ticket
     EnrollmentsController,
     TalkInterestsController,
     FollowUpsController,
+    FollowUpCompletionController,
     HealthCentersController,
     CatalogsController,
     HealthController,
@@ -172,6 +175,7 @@ import { SupportTicketsService } from '../modules/support-tickets/support-ticket
     { provide: AssistantToolsService, useValue: {} },
     { provide: EnrollmentsService, useValue: {} },
     { provide: FollowUpsService, useValue: {} },
+    { provide: FollowUpCompletionService, useValue: {} },
     { provide: HealthCentersService, useValue: {} },
     { provide: CatalogsService, useValue: {} },
     { provide: HealthCheckService, useValue: {} },

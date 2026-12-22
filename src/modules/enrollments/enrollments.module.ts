@@ -17,11 +17,7 @@ import { ReenrollmentsService } from './reenrollments.service';
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([
-      Enrollment,
-      Agent,
-      FollowUpReenrollment,
-    ]),
+    TypeOrmModule.forFeature([Enrollment, Agent, FollowUpReenrollment]),
     PatientsModule,
     PatientSummariesModule,
     FollowUpsModule,
@@ -29,11 +25,8 @@ import { ReenrollmentsService } from './reenrollments.service';
     CatalogsModule,
     TalkInterestsModule,
   ],
-  controllers: [
-    EnrollmentsController,
-    ReenrollmentsController,
-  ],
+  controllers: [EnrollmentsController, ReenrollmentsController],
   providers: [EnrollmentsService, ReenrollmentsService],
-  exports: [EnrollmentsService],
+  exports: [EnrollmentsService, ReenrollmentsService],
 })
 export class EnrollmentsModule {}

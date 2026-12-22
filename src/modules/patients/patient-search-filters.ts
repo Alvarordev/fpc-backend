@@ -1,12 +1,31 @@
 import { BadRequestException } from '@nestjs/common';
 import { SelectQueryBuilder } from 'typeorm';
 import { Patient } from '../../database/entities/patient.entity';
-import { ListPatientsDto } from './dto/list-patients.dto';
+import {
+  ListPatientsDto,
+  PatientFollowUpFilter,
+} from './dto/list-patients.dto';
+
+export const latestFollowUpOrder = (alias: string) =>
+  `COALESCE(${alias}.completed_on::timestamp AT TIME ZONE 'America/Lima', ${alias}.completed_at, ${alias}.scheduled_on::timestamp AT TIME ZONE 'America/Lima', ${alias}.scheduled_at, ${alias}.created_at)`;
+
+const LATEST_FOLLOW_UP_ID = `(SELECT lf.id FROM follow_ups lf WHERE lf.subject_patient_id = patient.id ORDER BY ${latestFollowUpOrder('lf')} DESC, lf.id DESC LIMIT 1)`;
+
+const STALE_INSTANT = `(CASE WHEN lf2.status = 'OVERDUE' THEN COALESCE(lf2.scheduled_at, lf2.completed_at, lf2.created_at) ELSE COALESCE(lf2.completed_at, lf2.scheduled_at, lf2.created_at) END)`;
+
+export function followUpFilterSql(filter: PatientFollowUpFilter): string {
+  if (filter === 'none')
+    return 'NOT EXISTS (SELECT 1 FROM follow_ups nf WHERE nf.subject_patient_id = patient.id)';
+  const latest = `EXISTS (SELECT 1 FROM follow_ups lf2 WHERE lf2.id = ${LATEST_FOLLOW_UP_ID}`;
+  if (filter === 'overdue') return `${latest} AND lf2.status = 'OVERDUE')`;
+  if (filter === 'scheduled') return `${latest} AND lf2.status = 'SCHEDULED')`;
+  return `${latest} AND lf2.status <> 'SCHEDULED' AND (${STALE_INSTANT} AT TIME ZONE 'America/Lima')::date <= (NOW() AT TIME ZONE 'America/Lima')::date - 30)`;
+}
 
 /** Current clinical facts; provenance never excludes a patient or an event. */
 export function applyPatientSearchFilters(
   query: SelectQueryBuilder<Patient>,
-  filters: ListPatientsDto,
+  filters: Omit<ListPatientsDto, 'limit' | 'offset'>,
 ) {
   if (
     filters.minAge != null &&
@@ -47,6 +66,7 @@ export function applyPatientSearchFilters(
     if (value != null)
       query.andWhere(value ? expression : `NOT (${expression})`);
   }
+  if (filters.followUp) query.andWhere(followUpFilterSql(filters.followUp));
   const age =
     "DATE_PART('year', AGE((NOW() AT TIME ZONE 'America/Lima')::date, patient.birth_date))";
   if (filters.minAge != null)

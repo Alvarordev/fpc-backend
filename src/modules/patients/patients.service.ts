@@ -35,7 +35,10 @@ import { PatientTreatment } from '../../database/entities/patient-treatment.enti
 import { PatientHealthBackgroundAssessment } from '../../database/entities/patient-health-background-assessment.entity';
 import { Patient } from '../../database/entities/patient.entity';
 import { savePatientOrDniConflict } from './patient-dni-conflict';
-import { applyPatientSearchFilters } from './patient-search-filters';
+import {
+  applyPatientSearchFilters,
+  latestFollowUpOrder,
+} from './patient-search-filters';
 import { UserRole } from '../../database/entities/user-role.enum';
 import { CreateCompanionDto } from './dto/create-companion.dto';
 import { type PatientCreationInput } from './dto/create-patient.dto';
@@ -48,6 +51,10 @@ import {
   UNASSIGNED_HEALTH_SUBCATEGORY,
 } from './dto/list-patients.dto';
 import { UpdatePatientDto } from './dto/update-patient.dto';
+import {
+  PatientFacetsQueryDto,
+  PatientFacetsResponseDto,
+} from './dto/patient-facets.dto';
 import { UpsertPatientDetailsDto } from './dto/upsert-patient-details.dto';
 import { LinkCompanionDto } from './dto/link-companion.dto';
 import { UpdateCompanionLinkDto } from './dto/update-companion-link.dto';
@@ -444,29 +451,13 @@ export class PatientsService {
     return query.getMany();
   }
 
-  async findAll(
-    filters: ListPatientsDto,
+  private async listBaseQuery(
+    filters: Omit<ListPatientsDto, 'limit' | 'offset'>,
     user: User,
-  ): Promise<{
-    data: Array<
-      Patient & {
-        currentDiagnosis: PatientDiagnosis | null;
-        currentDepartment: string | null;
-        latestFollowUp: FollowUp | null;
-        healthPhase: PatientDetails['healthPhase'] | null;
-        healthSubcategory: PatientDetails['healthSubcategory'] | null;
-        primaryCompanionName: string | null;
-      }
-    >;
-    total: number;
-  }> {
+  ) {
     const query = this.patientsRepository
       .createQueryBuilder('patient')
-      .leftJoin('patient.details', 'details')
-      .addSelect(
-        '(SELECT MAX(enrollment.enrolled_on) FROM enrollments enrollment WHERE enrollment.patient_id = patient.id)',
-        'latestEnrollmentDate',
-      );
+      .leftJoin('patient.details', 'details');
     await this.access.scopeQuery(query, 'patient.id', user);
     if (filters.segment === PatientListSegment.CARE) {
       query.andWhere('patient.status = :careEnrolledStatus', {
@@ -503,6 +494,112 @@ export class PatientsService {
         { search: `%${filters.search}%` },
       );
     applyPatientSearchFilters(query, filters);
+    return query;
+  }
+
+  async findFacets(
+    filters: PatientFacetsQueryDto,
+    user: User,
+  ): Promise<PatientFacetsResponseDto> {
+    const base = (omit: Array<keyof PatientFacetsQueryDto> = []) =>
+      this.listBaseQuery(
+        {
+          ...filters,
+          ...Object.fromEntries(omit.map((key) => [key, undefined])),
+          activityStatus: undefined,
+        },
+        user,
+      );
+    const [activity, diagnoses, healthCenters, departments] = await Promise.all(
+      [
+        base().then((query) =>
+          query
+            .select('patient.activity_status', 'status')
+            .addSelect('COUNT(*)', 'count')
+            .groupBy('patient.activity_status')
+            .getRawMany<{ status: PatientActivityStatus; count: string }>(),
+        ),
+        base(['diagnosis']).then((query) =>
+          query
+            .innerJoin(
+              'patient_diagnoses',
+              'fd',
+              'fd.patient_id = patient.id AND fd.is_current = true',
+            )
+            .leftJoin(
+              'catalog_items',
+              'fdc',
+              "fdc.kind = 'cancer_diagnosis' AND fdc.code = fd.diagnosis",
+            )
+            .select('fd.diagnosis', 'value')
+            .addSelect('MIN(COALESCE(fdc.label, fd.diagnosis))', 'label')
+            .groupBy('fd.diagnosis')
+            .orderBy('MIN(COALESCE(fdc.label, fd.diagnosis))', 'ASC')
+            .getRawMany<{ value: string; label: string }>(),
+        ),
+        base(['healthCenterId']).then((query) =>
+          query
+            .innerJoin(
+              'health_centers',
+              'fhc',
+              'fhc.id = details.primary_health_center_id',
+            )
+            .select('fhc.id', 'id')
+            .addSelect('fhc.name', 'name')
+            .groupBy('fhc.id')
+            .addGroupBy('fhc.name')
+            .orderBy('fhc.name', 'ASC')
+            .getRawMany<{ id: string; name: string }>(),
+        ),
+        base(['department']).then((query) =>
+          query
+            .innerJoin(
+              'patient_addresses',
+              'fa',
+              'fa.patient_id = patient.id AND fa.is_primary = true AND fa.is_active = true',
+            )
+            .select('fa.department', 'department')
+            .groupBy('fa.department')
+            .orderBy('fa.department', 'ASC')
+            .getRawMany<{ department: string | null }>(),
+        ),
+      ],
+    );
+    const counts = { ALL: 0, ACTIVE: 0, INACTIVE: 0, REACTIVE: 0 };
+    for (const row of activity) {
+      counts[row.status] = Number(row.count);
+      counts.ALL += Number(row.count);
+    }
+    return {
+      activity: counts,
+      diagnoses,
+      healthCenters,
+      departments: departments
+        .map((row) => row.department)
+        .filter((value): value is string => Boolean(value)),
+    };
+  }
+
+  async findAll(
+    filters: ListPatientsDto,
+    user: User,
+  ): Promise<{
+    data: Array<
+      Patient & {
+        currentDiagnosis: PatientDiagnosis | null;
+        currentDepartment: string | null;
+        latestFollowUp: FollowUp | null;
+        healthPhase: PatientDetails['healthPhase'] | null;
+        healthSubcategory: PatientDetails['healthSubcategory'] | null;
+        primaryCompanionName: string | null;
+      }
+    >;
+    total: number;
+  }> {
+    const query = (await this.listBaseQuery(filters, user)).addSelect(
+      '(SELECT MAX(enrollment.enrolled_on) FROM enrollments enrollment WHERE enrollment.patient_id = patient.id)',
+      'latestEnrollmentDate',
+    );
     const [data, total] = await query
       .orderBy('latestEnrollmentDate', 'DESC', 'NULLS LAST')
       .addOrderBy('patient.created_at', 'DESC')
@@ -539,10 +636,7 @@ export class PatientsService {
           patientIds,
         })
         .orderBy('followUp.subject_patient_id', 'ASC')
-        .addOrderBy(
-          `COALESCE("followUp"."completed_on"::timestamp AT TIME ZONE 'America/Lima', "followUp"."completed_at", "followUp"."scheduled_on"::timestamp AT TIME ZONE 'America/Lima', "followUp"."scheduled_at", "followUp"."created_at")`,
-          'DESC',
-        )
+        .addOrderBy(latestFollowUpOrder('"followUp"'), 'DESC')
         .addOrderBy('followUp.id', 'DESC')
         .getMany(),
       this.detailsRepository.find({

@@ -376,7 +376,7 @@
             "description": "JWT missing, invalid, or expired"
           },
           "403": {
-            "description": "Esta acción la puede hacer solo la fundación."
+            "description": "Esta acción la puede hacer solo la fundación o un administrador."
           },
           "404": {
             "description": "No se encontró la alerta."
@@ -3200,7 +3200,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/LoginResponseDto"
+                  "$ref": "#/components/schemas/SessionResponseDto"
                 }
               }
             }
@@ -3225,7 +3225,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/RefreshResponseDto"
+                  "$ref": "#/components/schemas/SessionResponseDto"
                 }
               }
             }
@@ -4235,6 +4235,66 @@
         "summary": "Create a reminder from a follow-up",
         "tags": [
           "follow-ups"
+        ]
+      }
+    },
+    "/follow-ups/{id}/complete": {
+      "post": {
+        "description": "All or nothing: clinical changes, alert, next follow-up, re-enrollment, the COMPLETED status and the contact attempt are saved in one database transaction. Only the psychooncology appointment and reminders are optional: if one fails it is skipped and reported in warnings.",
+        "operationId": "FollowUpCompletionController_complete",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CompleteFollowUpDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompleteFollowUpResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": ""
+          },
+          "401": {
+            "description": ""
+          },
+          "403": {
+            "description": ""
+          },
+          "404": {
+            "description": "No se encontró el seguimiento."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Complete a follow-up and save everything recorded in it",
+        "tags": [
+          "Follow-ups"
         ]
       }
     },
@@ -5295,6 +5355,21 @@
             }
           },
           {
+            "name": "followUp",
+            "required": false,
+            "in": "query",
+            "description": "Latest follow-up: none (no follow-ups), overdue, scheduled, or stale (latest follow-up is not scheduled and its date is 30 or more days ago, Lima time).",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "none",
+                "overdue",
+                "scheduled",
+                "stale"
+              ]
+            }
+          },
+          {
             "name": "minAge",
             "required": false,
             "in": "query",
@@ -5926,6 +6001,296 @@
         ]
       }
     },
+    "/patients/facets": {
+      "get": {
+        "description": "Activity counts and the distinct diagnosis, health center and department options among patients matching the given filters. Each option list ignores its own filter so the current selection stays selectable.",
+        "operationId": "PatientsController_facets",
+        "parameters": [
+          {
+            "name": "hasPhone",
+            "required": false,
+            "in": "query",
+            "description": "Registered primary or secondary phone.",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "hasCompanion",
+            "required": false,
+            "in": "query",
+            "description": "At least one linked companion.",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "hasPendingFollowUps",
+            "required": false,
+            "in": "query",
+            "description": "Scheduled or overdue follow-up not superseded by a reschedule.",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "followUp",
+            "required": false,
+            "in": "query",
+            "description": "Latest follow-up: none (no follow-ups), overdue, scheduled, or stale (latest follow-up is not scheduled and its date is 30 or more days ago, Lima time).",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "none",
+                "overdue",
+                "scheduled",
+                "stale"
+              ]
+            }
+          },
+          {
+            "name": "minAge",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 0,
+              "maximum": 130,
+              "type": "number"
+            }
+          },
+          {
+            "name": "maxAge",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 0,
+              "maximum": 130,
+              "type": "number"
+            }
+          },
+          {
+            "name": "gender",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "M",
+                "F",
+                "OTHER"
+              ]
+            }
+          },
+          {
+            "name": "department",
+            "required": false,
+            "in": "query",
+            "description": "Current primary residence department, case insensitive.",
+            "schema": {
+              "maxLength": 100,
+              "type": "string"
+            }
+          },
+          {
+            "name": "healthCenterId",
+            "required": false,
+            "in": "query",
+            "description": "Primary health center.",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "diagnosis",
+            "required": false,
+            "in": "query",
+            "description": "Current diagnosis code; combined with cancerStage on the same diagnosis.",
+            "schema": {
+              "maxLength": 255,
+              "type": "string"
+            }
+          },
+          {
+            "name": "cancerStage",
+            "required": false,
+            "in": "query",
+            "description": "Current cancer stage catalog code.",
+            "schema": {
+              "maxLength": 100,
+              "type": "string"
+            }
+          },
+          {
+            "name": "insuranceType",
+            "required": false,
+            "in": "query",
+            "description": "Current insurance catalog code.",
+            "schema": {
+              "maxLength": 100,
+              "type": "string"
+            }
+          },
+          {
+            "name": "treatmentType",
+            "required": false,
+            "in": "query",
+            "description": "Current treatment type; combined with treatmentSituation on the same treatment.",
+            "schema": {
+              "maxLength": 255,
+              "type": "string"
+            }
+          },
+          {
+            "name": "treatmentSituation",
+            "required": false,
+            "in": "query",
+            "description": "Current treatment situation catalog code.",
+            "schema": {
+              "maxLength": 100,
+              "type": "string"
+            }
+          },
+          {
+            "name": "enrolledFrom",
+            "required": false,
+            "in": "query",
+            "description": "First enrollment on or after this date (inclusive).",
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "name": "enrolledTo",
+            "required": false,
+            "in": "query",
+            "description": "First enrollment before this date (exclusive).",
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "name": "lastContactBefore",
+            "required": false,
+            "in": "query",
+            "description": "Last completed contact before this date (exclusive). Excludes patients with no completed contact.",
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "name": "hasEmail",
+            "required": false,
+            "in": "query",
+            "description": "Whether a non-empty email is registered.",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "hasPendingReminders",
+            "required": false,
+            "in": "query",
+            "description": "Whether the patient has at least one pending reminder, including historical records.",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "role",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "UNKNOWN",
+                "PATIENT"
+              ]
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "UNENROLLED",
+                "ENROLLED"
+              ]
+            }
+          },
+          {
+            "name": "healthPhase",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 100,
+              "type": "string"
+            }
+          },
+          {
+            "name": "healthSubcategory",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 100,
+              "type": "string"
+            }
+          },
+          {
+            "name": "segment",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "CARE",
+                "PROSPECTS"
+              ]
+            }
+          },
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PatientFacetsResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": ""
+          },
+          "403": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Patient list facets",
+        "tags": [
+          "Patients"
+        ]
+      }
+    },
     "/patients/{id}/accompanies": {
       "get": {
         "operationId": "PatientsController_accompanies",
@@ -6435,6 +6800,16 @@
             "in": "query",
             "schema": {
               "minimum": 0,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
               "type": "number"
             }
           }
@@ -8842,8 +9217,40 @@
         ]
       },
       "get": {
+        "description": "Paginated. Newest first; with `from`, only sessions from that instant, oldest first.",
         "operationId": "PsychooncologyAppointmentsController_findAll",
         "parameters": [
+          {
+            "name": "from",
+            "required": false,
+            "in": "query",
+            "description": "Only sessions scheduled at or after this instant, oldest first.",
+            "schema": {
+              "format": "date-time",
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 100,
+              "type": "number"
+            }
+          },
+          {
+            "name": "offset",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 0,
+              "default": 0,
+              "type": "number"
+            }
+          },
           {
             "name": "volunteerId",
             "required": false,
@@ -8902,10 +9309,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/PsychooncologyAppointmentResponseDto"
-                  }
+                  "$ref": "#/components/schemas/PsychooncologyAppointmentListResponseDto"
                 }
               }
             }
@@ -15895,30 +16299,21 @@
           "role"
         ]
       },
-      "LoginResponseDto": {
+      "SessionResponseDto": {
         "type": "object",
         "properties": {
-          "accessToken": {
-            "type": "string"
-          },
           "user": {
             "$ref": "#/components/schemas/AuthenticatedUserResponseDto"
+          },
+          "accessTokenExpiresAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the access token cookie expires. The token itself travels only in an httpOnly cookie."
           }
         },
         "required": [
-          "accessToken",
-          "user"
-        ]
-      },
-      "RefreshResponseDto": {
-        "type": "object",
-        "properties": {
-          "accessToken": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "accessToken"
+          "user",
+          "accessTokenExpiresAt"
         ]
       },
       "EnrollmentPatientDto": {
@@ -18373,6 +18768,1603 @@
           "isHistorical"
         ]
       },
+      "UpdatePatientDiagnosisDto": {
+        "type": "object",
+        "properties": {
+          "followUpId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Follow-up in which the correction is recorded"
+          },
+          "changeReason": {
+            "type": "string",
+            "description": "Why the diagnosis is being corrected"
+          },
+          "cancerStage": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 100
+          },
+          "diagnosis": {
+            "type": "string",
+            "maxLength": 100,
+            "description": "Corrected general diagnosis catalog code"
+          },
+          "diagnosisOther": {
+            "type": "string",
+            "nullable": true
+          },
+          "specificDiagnosis": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 100,
+            "description": "Optional cancer_specific_diagnosis catalog code; null clears it"
+          },
+          "diagnosisDate": {
+            "type": "string",
+            "nullable": true,
+            "format": "date"
+          },
+          "firstSymptomsDate": {
+            "type": "string",
+            "nullable": true,
+            "format": "date"
+          },
+          "healthCenterId": {
+            "type": "string",
+            "nullable": true,
+            "format": "uuid"
+          },
+          "referredHealthCenterId": {
+            "type": "string",
+            "nullable": true,
+            "format": "uuid"
+          },
+          "hasReferral": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "currentCareHealthCenterId": {
+            "type": "string",
+            "nullable": true,
+            "format": "uuid"
+          },
+          "referralDate": {
+            "type": "string",
+            "nullable": true,
+            "format": "date"
+          },
+          "referralOriginHealthCenterId": {
+            "type": "string",
+            "nullable": true,
+            "format": "uuid"
+          },
+          "noReferralNote": {
+            "type": "string",
+            "nullable": true
+          },
+          "diagnosisSpecialty": {
+            "type": "string",
+            "nullable": true
+          },
+          "diagnosisSpecialtyOther": {
+            "type": "string",
+            "nullable": true
+          },
+          "symptomLeadingToCheckup": {
+            "type": "string",
+            "nullable": true,
+            "deprecated": true,
+            "description": "Legacy snapshot. Prefer patient_symptom_reports when a symptom report exists."
+          },
+          "diseaseEvolution": {
+            "type": "string",
+            "nullable": true
+          },
+          "waitTimeForDiagnosis": {
+            "nullable": true,
+            "description": "Omit to recompute from the dates when both are set; null clears it.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DurationDto"
+              }
+            ]
+          },
+          "isSepaActiveReferral": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "hasMedicalReport": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "followUpId",
+          "changeReason"
+        ]
+      },
+      "DiagnosisCorrectionItemDto": {
+        "type": "object",
+        "properties": {
+          "diagnosisId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "data": {
+            "$ref": "#/components/schemas/UpdatePatientDiagnosisDto"
+          }
+        },
+        "required": [
+          "diagnosisId",
+          "data"
+        ]
+      },
+      "CreatePatientDiagnosisDto": {
+        "type": "object",
+        "properties": {
+          "specificDiagnosis": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 100,
+            "description": "Optional cancer_specific_diagnosis catalog code"
+          },
+          "diagnosisOther": {
+            "type": "string",
+            "nullable": true
+          },
+          "mode": {
+            "enum": [
+              "PARALLEL",
+              "REPLACE"
+            ],
+            "type": "string",
+            "example": "PARALLEL"
+          },
+          "replacementDiagnosisId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Required when mode is REPLACE; the active diagnosis to retire"
+          },
+          "referredHealthCenterId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "hasReferral": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "currentCareHealthCenterId": {
+            "type": "string",
+            "nullable": true,
+            "format": "uuid"
+          },
+          "referralDate": {
+            "type": "string",
+            "nullable": true,
+            "format": "date"
+          },
+          "referralOriginHealthCenterId": {
+            "type": "string",
+            "nullable": true,
+            "format": "uuid"
+          },
+          "noReferralNote": {
+            "type": "string",
+            "nullable": true
+          },
+          "diagnosisSpecialtyOther": {
+            "type": "string",
+            "nullable": true
+          },
+          "symptomLeadingToCheckup": {
+            "type": "string",
+            "deprecated": true,
+            "description": "Legacy snapshot. Prefer patient_symptom_reports when a symptom report exists."
+          },
+          "diseaseEvolution": {
+            "type": "string"
+          },
+          "waitTimeForDiagnosis": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DurationDto"
+              }
+            ]
+          },
+          "followUpId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "diagnosis": {
+            "type": "string"
+          },
+          "cancerStage": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "diagnosisDate": {
+            "type": "string"
+          },
+          "firstSymptomsDate": {
+            "type": "string"
+          },
+          "healthCenterId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "diagnosisSpecialty": {
+            "type": "string"
+          },
+          "hasMedicalReport": {
+            "type": "boolean"
+          },
+          "isSepaActiveReferral": {
+            "type": "boolean"
+          },
+          "changeReason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "mode",
+          "followUpId",
+          "diagnosis"
+        ]
+      },
+      "NewDiagnosisItemDto": {
+        "type": "object",
+        "properties": {
+          "draftId": {
+            "type": "string",
+            "maxLength": 100,
+            "description": "Client key of this new diagnosis, so treatments in the same request can point to it."
+          },
+          "data": {
+            "$ref": "#/components/schemas/CreatePatientDiagnosisDto"
+          }
+        },
+        "required": [
+          "draftId",
+          "data"
+        ]
+      },
+      "TreatmentDataDto": {
+        "type": "object",
+        "properties": {
+          "followUpId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "seriesId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "treatmentType": {
+            "type": "string"
+          },
+          "treatmentTypeOther": {
+            "type": "string"
+          },
+          "treatmentFrequency": {
+            "$ref": "#/components/schemas/DurationDto"
+          },
+          "isReferred": {
+            "type": "boolean"
+          },
+          "sourceHealthCenterId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "receivingHealthCenterId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "startDate": {
+            "type": "string"
+          },
+          "endDate": {
+            "type": "string"
+          },
+          "changeReason": {
+            "type": "string"
+          },
+          "notReceivingReason": {
+            "type": "string"
+          },
+          "operationName": {
+            "type": "string"
+          },
+          "chemotherapyRoute": {
+            "type": "string"
+          },
+          "careProgram": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "receivesTeleconsultation": {
+            "type": "boolean"
+          },
+          "teleconsultationNote": {
+            "type": "string"
+          },
+          "teleconsultationSpecialties": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "treatmentSituation": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "treatmentAbandonmentReason": {
+            "type": "string"
+          },
+          "interruptionReason": {
+            "enum": [
+              "ADVERSE_REACTION",
+              "THERAPEUTIC_OPTION_EVAL",
+              "OTHER"
+            ],
+            "type": "string"
+          },
+          "interruptionReasonOther": {
+            "type": "string"
+          },
+          "treatmentViaSepa": {
+            "type": "boolean"
+          },
+          "scheduledSessions": {
+            "type": "number",
+            "minimum": 0
+          },
+          "completedSessions": {
+            "type": "number",
+            "minimum": 0
+          },
+          "hormonalTreatmentCompleted": {
+            "type": "boolean"
+          },
+          "accessBarrierCode": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "accessBarrierOther": {
+            "type": "string"
+          },
+          "orientedRegardingBarriers": {
+            "type": "boolean"
+          },
+          "hasLatestPrescription": {
+            "type": "boolean"
+          },
+          "latestPrescriptionDate": {
+            "type": "string"
+          },
+          "medications": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CreateTreatmentMedicationDto"
+            }
+          }
+        },
+        "required": [
+          "followUpId",
+          "treatmentType"
+        ]
+      },
+      "TreatmentItemDto": {
+        "type": "object",
+        "properties": {
+          "diagnosisId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "An existing diagnosis. Give this or diagnosisDraftId."
+          },
+          "diagnosisDraftId": {
+            "type": "string",
+            "description": "The draftId of a diagnosis created in this same request."
+          },
+          "data": {
+            "$ref": "#/components/schemas/TreatmentDataDto"
+          }
+        },
+        "required": [
+          "data"
+        ]
+      },
+      "CreatePatientSocialReferralDto": {
+        "type": "object",
+        "properties": {
+          "followUpId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "type": {
+            "enum": [
+              "COMPLAINT",
+              "SOCIAL_WORKER",
+              "FISSAL",
+              "CONADIS"
+            ],
+            "type": "string"
+          },
+          "complaintChannel": {
+            "type": "string",
+            "description": "Catalog `complaint_channel` code."
+          },
+          "healthCenterId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "issue": {
+            "type": "string",
+            "description": "What the complaint is about."
+          },
+          "note": {
+            "type": "string"
+          },
+          "openedAt": {
+            "type": "string",
+            "format": "date",
+            "description": "Defaults to today."
+          }
+        },
+        "required": [
+          "followUpId",
+          "type"
+        ]
+      },
+      "CreatePatientSocialReferralUpdateDto": {
+        "type": "object",
+        "properties": {
+          "followUpId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "outcome": {
+            "type": "string",
+            "description": "Code from the outcome catalog of the referral type."
+          },
+          "note": {
+            "type": "string"
+          },
+          "occurredOn": {
+            "type": "string",
+            "format": "date",
+            "description": "Fecha real del resultado. Por defecto, la fecha del seguimiento si es histórico; si no, hoy."
+          }
+        },
+        "required": [
+          "followUpId",
+          "outcome"
+        ]
+      },
+      "SocialReferralUpdateItemDto": {
+        "type": "object",
+        "properties": {
+          "referralId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "data": {
+            "$ref": "#/components/schemas/CreatePatientSocialReferralUpdateDto"
+          }
+        },
+        "required": [
+          "referralId",
+          "data"
+        ]
+      },
+      "CreatePatientSocialNoteDto": {
+        "type": "object",
+        "properties": {
+          "followUpId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "type": {
+            "enum": [
+              "SOCIAL_WORKER",
+              "CONADIS",
+              "FISSAL"
+            ],
+            "type": "string"
+          },
+          "note": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "followUpId",
+          "type",
+          "note"
+        ]
+      },
+      "CreatePatientSymptomReportDto": {
+        "type": "object",
+        "properties": {
+          "firstConsultationDate": {
+            "type": "string",
+            "deprecated": true
+          },
+          "isAwaitingDiagnosis": {
+            "type": "boolean",
+            "nullable": true,
+            "deprecated": true
+          },
+          "hasReferral": {
+            "type": "boolean",
+            "nullable": true,
+            "deprecated": true
+          },
+          "referredHealthCenterId": {
+            "type": "string",
+            "format": "uuid",
+            "deprecated": true
+          },
+          "referralNotProvidedReason": {
+            "type": "string",
+            "deprecated": true
+          },
+          "nextConsultationDate": {
+            "type": "string",
+            "deprecated": true
+          },
+          "healthCenterId": {
+            "type": "string",
+            "format": "uuid",
+            "deprecated": true
+          },
+          "specialty": {
+            "type": "string",
+            "maxLength": 255,
+            "deprecated": true,
+            "description": "Legacy owner field. Persist on patient_medical_appointments instead."
+          },
+          "hasReceivedDiagnosis": {
+            "type": "boolean",
+            "nullable": true,
+            "deprecated": true
+          },
+          "reportedDiagnosis": {
+            "type": "string",
+            "deprecated": true
+          },
+          "nonOncologicalDiagnosis": {
+            "type": "string"
+          },
+          "suspectedDiagnosis": {
+            "type": "string"
+          },
+          "nonOncologicalDiagnosisDate": {
+            "type": "string",
+            "format": "date",
+            "description": "Fecha del hecho del diagnóstico no oncológico."
+          },
+          "suspectedDiagnosisDate": {
+            "type": "string",
+            "format": "date",
+            "description": "Fecha del hecho del posible diagnóstico (sospecha)."
+          },
+          "isReceivingReportedTreatment": {
+            "type": "boolean",
+            "nullable": true,
+            "deprecated": true
+          },
+          "reportedTreatment": {
+            "type": "string",
+            "deprecated": true
+          },
+          "reportedTreatmentFrequency": {
+            "deprecated": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DurationDto"
+              }
+            ]
+          },
+          "notReceivingTreatmentReason": {
+            "type": "string",
+            "deprecated": true
+          },
+          "referredViaSepa": {
+            "type": "boolean",
+            "nullable": true,
+            "description": "Whether the patient was referred to a higher-complexity facility with SEPA support."
+          },
+          "attendedPrimaryCareViaSepa": {
+            "type": "boolean",
+            "nullable": true,
+            "description": "Whether the patient attended a first primary-care consultation with SEPA support."
+          },
+          "firstPrimaryCareViaSepaAt": {
+            "type": "string",
+            "nullable": true,
+            "format": "date",
+            "description": "Date of the first primary-care consultation attended with SEPA support."
+          },
+          "followUpId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "enrollmentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "discomfortSeverity": {
+            "type": "string",
+            "maxLength": 20
+          },
+          "discomfortDescription": {
+            "type": "string"
+          },
+          "hasDiscomfort": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "checkupMotivation": {
+            "type": "string"
+          },
+          "signsAndSymptoms": {
+            "type": "string"
+          },
+          "indicationsReceived": {
+            "type": "string"
+          },
+          "symptomDuration": {
+            "$ref": "#/components/schemas/DurationDto"
+          },
+          "symptomFrequency": {
+            "$ref": "#/components/schemas/DurationDto"
+          },
+          "isPainPresent": {
+            "type": "boolean"
+          },
+          "painIntensity": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 10
+          },
+          "painLocation": {
+            "type": "string"
+          },
+          "painDescription": {
+            "type": "string"
+          },
+          "hasSoughtMedicalConsultation": {
+            "type": "boolean"
+          },
+          "hasRequestedMedicalConsultation": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "hasMedicalConsultation": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "noMedicalConsultationReason": {
+            "type": "string"
+          },
+          "appointmentGranted": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "grantedAppointmentDate": {
+            "type": "string"
+          },
+          "appointmentNotGrantedReason": {
+            "type": "string"
+          },
+          "nextConsultationSpecialty": {
+            "type": "string",
+            "maxLength": 255
+          },
+          "nextConsultationNote": {
+            "type": "string"
+          },
+          "consultationStatus": {
+            "enum": [
+              "NOT_OBTAINED",
+              "SCHEDULED",
+              "ATTENDED"
+            ],
+            "type": "string"
+          },
+          "consultationNotObtainedReason": {
+            "type": "string"
+          },
+          "diagnosisSearchDuration": {
+            "$ref": "#/components/schemas/DurationDto"
+          }
+        },
+        "required": [
+          "followUpId"
+        ]
+      },
+      "DiagnosticStatusDiagnosisDto": {
+        "type": "object",
+        "properties": {
+          "specificDiagnosis": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 100,
+            "description": "Optional cancer_specific_diagnosis catalog code"
+          },
+          "diagnosisOther": {
+            "type": "string",
+            "nullable": true
+          },
+          "mode": {
+            "enum": [
+              "PARALLEL",
+              "REPLACE"
+            ],
+            "type": "string",
+            "example": "PARALLEL"
+          },
+          "replacementDiagnosisId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Required when mode is REPLACE; the active diagnosis to retire"
+          },
+          "referredHealthCenterId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "hasReferral": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "currentCareHealthCenterId": {
+            "type": "string",
+            "nullable": true,
+            "format": "uuid"
+          },
+          "referralDate": {
+            "type": "string",
+            "nullable": true,
+            "format": "date"
+          },
+          "referralOriginHealthCenterId": {
+            "type": "string",
+            "nullable": true,
+            "format": "uuid"
+          },
+          "noReferralNote": {
+            "type": "string",
+            "nullable": true
+          },
+          "diagnosisSpecialtyOther": {
+            "type": "string",
+            "nullable": true
+          },
+          "symptomLeadingToCheckup": {
+            "type": "string",
+            "deprecated": true,
+            "description": "Legacy snapshot. Prefer patient_symptom_reports when a symptom report exists."
+          },
+          "diseaseEvolution": {
+            "type": "string"
+          },
+          "waitTimeForDiagnosis": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DurationDto"
+              }
+            ]
+          },
+          "diagnosis": {
+            "type": "string"
+          },
+          "cancerStage": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "diagnosisDate": {
+            "type": "string"
+          },
+          "firstSymptomsDate": {
+            "type": "string"
+          },
+          "healthCenterId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "diagnosisSpecialty": {
+            "type": "string"
+          },
+          "hasMedicalReport": {
+            "type": "boolean"
+          },
+          "isSepaActiveReferral": {
+            "type": "boolean"
+          },
+          "changeReason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "mode",
+          "diagnosis"
+        ]
+      },
+      "TransitionPatientDiagnosticStatusDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "CONFIRMED",
+              "RULED_OUT",
+              "SUSPECTED"
+            ]
+          },
+          "followUpId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "occurredAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "factDate": {
+            "type": "string",
+            "format": "date",
+            "description": "Fecha del hecho: when the result happened. For CONFIRMED it defaults to diagnosis.diagnosisDate."
+          },
+          "diagnosis": {
+            "$ref": "#/components/schemas/DiagnosticStatusDiagnosisDto"
+          },
+          "suspectedDiagnosis": {
+            "type": "string",
+            "description": "Required only for SUSPECTED: the possible oncological diagnosis the patient was told (free text)."
+          },
+          "supportedBySepa": {
+            "type": "boolean"
+          },
+          "notes": {
+            "type": "string"
+          },
+          "healthSubcategory": {
+            "enum": [
+              "SIGNS_AND_SYMPTOMS_PATIENT",
+              "ACTIVE_TREATMENT",
+              "UNDER_CONTROLS",
+              "TREATMENT_ABANDONED",
+              "PALLIATIVE_NO_ACTIVE_TREATMENT",
+              "CANCER_RULED_OUT"
+            ],
+            "type": "string",
+            "description": "Required only for CONFIRMED. Defaults to ACTIVE_TREATMENT. Ignored for RULED_OUT and SUSPECTED."
+          }
+        },
+        "required": [
+          "status",
+          "followUpId"
+        ]
+      },
+      "CreatePatientNonOncologicalFollowUpDto": {
+        "type": "object",
+        "properties": {
+          "followUpId": {
+            "type": "string",
+            "nullable": true,
+            "format": "uuid"
+          },
+          "enrollmentId": {
+            "type": "string",
+            "nullable": true,
+            "format": "uuid"
+          },
+          "diagnosticStatusEventId": {
+            "type": "string",
+            "nullable": true,
+            "format": "uuid"
+          },
+          "diagnosis": {
+            "type": "string"
+          },
+          "occurredOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "receivesTreatment": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "treatmentName": {
+            "type": "string",
+            "nullable": true
+          },
+          "medication": {
+            "type": "string",
+            "nullable": true
+          },
+          "treatmentFrequency": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DurationDto"
+              }
+            ]
+          },
+          "hasControls": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "controlSpecialty": {
+            "type": "string",
+            "nullable": true
+          },
+          "controlPeriodicity": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DurationDto"
+              }
+            ]
+          },
+          "status": {
+            "enum": [
+              "ACTIVE",
+              "DISCHARGED"
+            ],
+            "type": "string"
+          },
+          "dischargedOn": {
+            "type": "string",
+            "nullable": true,
+            "format": "date"
+          },
+          "dischargeReason": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "diagnosis"
+        ]
+      },
+      "UpdatePatientNonOncologicalFollowUpDto": {
+        "type": "object",
+        "properties": {
+          "diagnosticStatusEventId": {
+            "type": "string",
+            "nullable": true,
+            "format": "uuid"
+          },
+          "diagnosis": {
+            "type": "string"
+          },
+          "occurredOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "receivesTreatment": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "treatmentName": {
+            "type": "string",
+            "nullable": true
+          },
+          "medication": {
+            "type": "string",
+            "nullable": true
+          },
+          "treatmentFrequency": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DurationDto"
+              }
+            ]
+          },
+          "hasControls": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "controlSpecialty": {
+            "type": "string",
+            "nullable": true
+          },
+          "controlPeriodicity": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DurationDto"
+              }
+            ]
+          },
+          "status": {
+            "enum": [
+              "ACTIVE",
+              "DISCHARGED"
+            ],
+            "type": "string"
+          },
+          "dischargedOn": {
+            "type": "string",
+            "nullable": true,
+            "format": "date"
+          },
+          "dischargeReason": {
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
+      "NonOncologicalFollowUpUpdateItemDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "data": {
+            "$ref": "#/components/schemas/UpdatePatientNonOncologicalFollowUpDto"
+          }
+        },
+        "required": [
+          "id",
+          "data"
+        ]
+      },
+      "CreatePatientInsuranceDto": {
+        "type": "object",
+        "properties": {
+          "insuranceType": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "epsProvider": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "affiliatedViaSepa": {
+            "type": "boolean",
+            "description": "ESSALUD activation achieved by SEPA. SIS affiliations by SEPA belong to sis-affiliation."
+          },
+          "followUpId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "changeReason": {
+            "type": "string"
+          },
+          "startDate": {
+            "type": "string"
+          },
+          "endDate": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "insuranceType",
+          "followUpId"
+        ]
+      },
+      "CreatePatientSisAffiliationDto": {
+        "type": "object",
+        "properties": {
+          "followUpId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "canAffiliate": {
+            "type": "boolean"
+          },
+          "affiliatedViaSepa": {
+            "type": "boolean"
+          },
+          "expectedDate": {
+            "type": "string"
+          },
+          "cantAffiliateReason": {
+            "type": "string"
+          },
+          "affiliatedAt": {
+            "type": "string"
+          },
+          "comments": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "followUpId",
+          "canAffiliate"
+        ]
+      },
+      "CreatePatientHealthBackgroundAssessmentDto": {
+        "type": "object",
+        "properties": {
+          "followUpId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "hasPsychiatry": {
+            "type": "boolean"
+          },
+          "activeComorbidities": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CreatePatientActiveComorbidityDto"
+            }
+          },
+          "limitations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CreatePatientLimitationDto"
+            }
+          },
+          "familyCancerHistory": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CreatePatientFamilyCancerHistoryDto"
+            }
+          }
+        },
+        "required": [
+          "followUpId"
+        ]
+      },
+      "CreatePatientAddressDto": {
+        "type": "object",
+        "properties": {
+          "department": {
+            "enum": [
+              "AMAZONAS",
+              "ANCASH",
+              "APURIMAC",
+              "AREQUIPA",
+              "AYACUCHO",
+              "CAJAMARCA",
+              "CALLAO",
+              "CUSCO",
+              "HUANCAVELICA",
+              "HUANUCO",
+              "ICA",
+              "JUNIN",
+              "LA_LIBERTAD",
+              "LAMBAYEQUE",
+              "LIMA",
+              "LORETO",
+              "MADRE_DE_DIOS",
+              "MOQUEGUA",
+              "PASCO",
+              "PIURA",
+              "PUNO",
+              "SAN_MARTIN",
+              "TACNA",
+              "TUMBES",
+              "UCAYALI"
+            ],
+            "type": "string"
+          },
+          "travelTimeToHospital": {
+            "$ref": "#/components/schemas/DurationDto"
+          },
+          "averageLodgingCostPeriod": {
+            "enum": [
+              "NIGHT",
+              "MONTH"
+            ],
+            "type": "string"
+          },
+          "followUpId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "type": {
+            "enum": [
+              "PERMANENT",
+              "TEMPORARY"
+            ],
+            "type": "string"
+          },
+          "isPrimary": {
+            "type": "boolean"
+          },
+          "address": {
+            "type": "string"
+          },
+          "district": {
+            "type": "string",
+            "maxLength": 255
+          },
+          "province": {
+            "type": "string",
+            "maxLength": 255
+          },
+          "reference": {
+            "type": "string"
+          },
+          "locationUrl": {
+            "type": "string",
+            "format": "uri"
+          },
+          "locationShareStatus": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "locationShareStatusOther": {
+            "type": "string"
+          },
+          "housingType": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "housingTypeOther": {
+            "type": "string"
+          },
+          "shelterName": {
+            "type": "string"
+          },
+          "averageLodgingCost": {
+            "type": "number",
+            "minimum": 0
+          },
+          "dniMatchesAddress": {
+            "type": "boolean"
+          },
+          "validFrom": {
+            "type": "string"
+          },
+          "validTo": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "CreatePsychooncologyAppointmentDto": {
+        "type": "object",
+        "properties": {
+          "beneficiaryType": {
+            "enum": [
+              "PATIENT",
+              "COMPANION"
+            ],
+            "type": "string"
+          },
+          "companionId": {
+            "type": "string",
+            "nullable": true,
+            "format": "uuid"
+          },
+          "isAdditionalSession": {
+            "type": "boolean",
+            "description": "Required once the base cycle already has its 4 sessions (scheduled by an agent)"
+          },
+          "reminderMode": {
+            "enum": [
+              "TWO_HOURS",
+              "ONE_DAY",
+              "CUSTOM",
+              "MANUAL"
+            ],
+            "type": "string",
+            "default": "MANUAL"
+          },
+          "remindAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Required when reminderMode is CUSTOM"
+          },
+          "patientId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "availabilityId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "followUpId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "patientEmail": {
+            "type": "string"
+          },
+          "zoomLink": {
+            "type": "string",
+            "format": "uri"
+          },
+          "modality": {
+            "enum": [
+              "CALL",
+              "VIDEO_CALL"
+            ],
+            "type": "string"
+          },
+          "schedulingNotes": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "patientId",
+          "availabilityId",
+          "modality"
+        ]
+      },
+      "ReminderItemDto": {
+        "type": "object",
+        "properties": {
+          "channel": {
+            "enum": [
+              "EMAIL",
+              "MANUAL"
+            ],
+            "type": "string",
+            "description": "Defaults to EMAIL for appointment reminders of patients with an email, MANUAL otherwise"
+          },
+          "lead": {
+            "enum": [
+              "TWO_HOURS",
+              "ONE_DAY",
+              "CUSTOM"
+            ],
+            "type": "string",
+            "description": "How long before the appointment (dueAt) to remind. Defaults to ONE_DAY. Only for MEDICAL_APPOINTMENT reminders."
+          },
+          "remindAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Required when lead is CUSTOM. For GENERIC reminders defaults to dueAt."
+          },
+          "dueAt": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "assignedAgentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "enum": [
+              "GENERIC",
+              "MEDICAL_APPOINTMENT"
+            ],
+            "type": "string"
+          },
+          "medicalAppointment": {
+            "$ref": "#/components/schemas/CreateReminderMedicalAppointmentDto"
+          }
+        },
+        "required": [
+          "dueAt"
+        ]
+      },
+      "CreateReenrollmentDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "maxLength": 100,
+            "description": "Código del catálogo reenrollment_reason"
+          },
+          "entrySource": {
+            "type": "string",
+            "maxLength": 100,
+            "description": "Código del catálogo entry_source"
+          },
+          "entrySubSource": {
+            "type": "string",
+            "maxLength": 100,
+            "description": "Código del catálogo entry_sub_source"
+          },
+          "healthPhase": {
+            "enum": [
+              "CANCER_DIAGNOSIS",
+              "SIGNS_AND_SYMPTOMS"
+            ],
+            "type": "string"
+          },
+          "healthSubcategory": {
+            "enum": [
+              "SIGNS_AND_SYMPTOMS_PATIENT",
+              "ACTIVE_TREATMENT",
+              "UNDER_CONTROLS",
+              "TREATMENT_ABANDONED",
+              "PALLIATIVE_NO_ACTIVE_TREATMENT",
+              "CANCER_RULED_OUT"
+            ],
+            "type": "string"
+          },
+          "contactDataConfirmed": {
+            "type": "boolean",
+            "description": "El agente revisó teléfono, dirección, seguro y contacto principal (se editan con sus endpoints).",
+            "example": true
+          },
+          "notes": {
+            "type": "string",
+            "maxLength": 2000
+          }
+        },
+        "required": [
+          "reason",
+          "entrySource",
+          "healthPhase",
+          "contactDataConfirmed"
+        ]
+      },
+      "CompleteFollowUpDto": {
+        "type": "object",
+        "properties": {
+          "attempt": {
+            "description": "The attempt in which the patient was reached.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CreateFollowUpAttemptDto"
+              }
+            ]
+          },
+          "completedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "notes": {
+            "type": "string",
+            "description": "Follow-up note saved with the closing."
+          },
+          "interlocutorId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Who the agent spoke with: the patient or a companion."
+          },
+          "details": {
+            "$ref": "#/components/schemas/UpsertPatientDetailsDto"
+          },
+          "diagnosisCorrections": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DiagnosisCorrectionItemDto"
+            }
+          },
+          "diagnoses": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NewDiagnosisItemDto"
+            }
+          },
+          "treatments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TreatmentItemDto"
+            }
+          },
+          "socialReferrals": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CreatePatientSocialReferralDto"
+            }
+          },
+          "socialReferralUpdates": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SocialReferralUpdateItemDto"
+            }
+          },
+          "socialNotes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CreatePatientSocialNoteDto"
+            }
+          },
+          "symptomReport": {
+            "$ref": "#/components/schemas/CreatePatientSymptomReportDto"
+          },
+          "diagnosticStatus": {
+            "$ref": "#/components/schemas/TransitionPatientDiagnosticStatusDto"
+          },
+          "nonOncologicalFollowUp": {
+            "description": "Without diagnosticStatusEventId it links to the diagnostic status event created in this request, if any.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CreatePatientNonOncologicalFollowUpDto"
+              }
+            ]
+          },
+          "nonOncologicalFollowUpUpdate": {
+            "$ref": "#/components/schemas/NonOncologicalFollowUpUpdateItemDto"
+          },
+          "insurance": {
+            "$ref": "#/components/schemas/CreatePatientInsuranceDto"
+          },
+          "sisAffiliation": {
+            "$ref": "#/components/schemas/CreatePatientSisAffiliationDto"
+          },
+          "healthBackground": {
+            "$ref": "#/components/schemas/CreatePatientHealthBackgroundAssessmentDto"
+          },
+          "addresses": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CreatePatientAddressDto"
+            }
+          },
+          "alert": {
+            "$ref": "#/components/schemas/CreateAlertDto"
+          },
+          "psychooncologyAppointment": {
+            "description": "Optional step: if it fails, the rest is still saved and the failure comes back in warnings.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CreatePsychooncologyAppointmentDto"
+              }
+            ]
+          },
+          "nextFollowUp": {
+            "$ref": "#/components/schemas/CreateFollowUpDto"
+          },
+          "reminders": {
+            "description": "Optional steps: a reminder that fails is skipped and reported in warnings.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReminderItemDto"
+            }
+          },
+          "reenrollment": {
+            "$ref": "#/components/schemas/CreateReenrollmentDto"
+          }
+        },
+        "required": [
+          "attempt"
+        ]
+      },
+      "CompleteFollowUpWarningDto": {
+        "type": "object",
+        "properties": {
+          "step": {
+            "enum": [
+              "PSYCHOONCOLOGY_APPOINTMENT",
+              "REMINDER"
+            ],
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "step",
+          "message"
+        ]
+      },
+      "CompleteFollowUpResponseDto": {
+        "type": "object",
+        "properties": {
+          "followUpId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CompleteFollowUpWarningDto"
+            }
+          }
+        },
+        "required": [
+          "followUpId",
+          "warnings"
+        ]
+      },
       "CreateHealthCenterDto": {
         "type": "object",
         "properties": {
@@ -20049,6 +22041,101 @@
             "maxLength": 100
           }
         }
+      },
+      "PatientActivityFacetsDto": {
+        "type": "object",
+        "properties": {
+          "ALL": {
+            "type": "number",
+            "minimum": 0
+          },
+          "ACTIVE": {
+            "type": "number",
+            "minimum": 0
+          },
+          "INACTIVE": {
+            "type": "number",
+            "minimum": 0
+          },
+          "REACTIVE": {
+            "type": "number",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "ALL",
+          "ACTIVE",
+          "INACTIVE",
+          "REACTIVE"
+        ]
+      },
+      "PatientDiagnosisFacetDto": {
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "value",
+          "label"
+        ]
+      },
+      "PatientHealthCenterFacetDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ]
+      },
+      "PatientFacetsResponseDto": {
+        "type": "object",
+        "properties": {
+          "activity": {
+            "description": "Patients per activity status among those matching every other filter.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PatientActivityFacetsDto"
+              }
+            ]
+          },
+          "diagnoses": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PatientDiagnosisFacetDto"
+            }
+          },
+          "healthCenters": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PatientHealthCenterFacetDto"
+            }
+          },
+          "departments": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "activity",
+          "diagnoses",
+          "healthCenters",
+          "departments"
+        ]
       },
       "CurrentDiagnosisResponseDto": {
         "type": "object",
@@ -22778,271 +24865,6 @@
           "version"
         ]
       },
-      "CreatePatientDiagnosisDto": {
-        "type": "object",
-        "properties": {
-          "specificDiagnosis": {
-            "type": "string",
-            "nullable": true,
-            "maxLength": 100,
-            "description": "Optional cancer_specific_diagnosis catalog code"
-          },
-          "diagnosisOther": {
-            "type": "string",
-            "nullable": true
-          },
-          "mode": {
-            "enum": [
-              "PARALLEL",
-              "REPLACE"
-            ],
-            "type": "string",
-            "example": "PARALLEL"
-          },
-          "replacementDiagnosisId": {
-            "type": "string",
-            "format": "uuid",
-            "description": "Required when mode is REPLACE; the active diagnosis to retire"
-          },
-          "referredHealthCenterId": {
-            "type": "string",
-            "format": "uuid",
-            "nullable": true
-          },
-          "hasReferral": {
-            "type": "boolean",
-            "nullable": true
-          },
-          "currentCareHealthCenterId": {
-            "type": "string",
-            "nullable": true,
-            "format": "uuid"
-          },
-          "referralDate": {
-            "type": "string",
-            "nullable": true,
-            "format": "date"
-          },
-          "referralOriginHealthCenterId": {
-            "type": "string",
-            "nullable": true,
-            "format": "uuid"
-          },
-          "noReferralNote": {
-            "type": "string",
-            "nullable": true
-          },
-          "diagnosisSpecialtyOther": {
-            "type": "string",
-            "nullable": true
-          },
-          "symptomLeadingToCheckup": {
-            "type": "string",
-            "deprecated": true,
-            "description": "Legacy snapshot. Prefer patient_symptom_reports when a symptom report exists."
-          },
-          "diseaseEvolution": {
-            "type": "string"
-          },
-          "waitTimeForDiagnosis": {
-            "nullable": true,
-            "type": "object",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/DurationDto"
-              }
-            ]
-          },
-          "followUpId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "diagnosis": {
-            "type": "string"
-          },
-          "cancerStage": {
-            "type": "string",
-            "maxLength": 100
-          },
-          "diagnosisDate": {
-            "type": "string"
-          },
-          "firstSymptomsDate": {
-            "type": "string"
-          },
-          "healthCenterId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "diagnosisSpecialty": {
-            "type": "string"
-          },
-          "hasMedicalReport": {
-            "type": "boolean"
-          },
-          "isSepaActiveReferral": {
-            "type": "boolean"
-          },
-          "changeReason": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "mode",
-          "followUpId",
-          "diagnosis"
-        ]
-      },
-      "UpdatePatientDiagnosisDto": {
-        "type": "object",
-        "properties": {
-          "followUpId": {
-            "type": "string",
-            "format": "uuid",
-            "description": "Follow-up in which the correction is recorded"
-          },
-          "changeReason": {
-            "type": "string",
-            "description": "Why the diagnosis is being corrected"
-          },
-          "cancerStage": {
-            "type": "string",
-            "nullable": true,
-            "maxLength": 100
-          },
-          "diagnosis": {
-            "type": "string",
-            "maxLength": 100,
-            "description": "Corrected general diagnosis catalog code"
-          },
-          "diagnosisOther": {
-            "type": "string",
-            "nullable": true
-          },
-          "specificDiagnosis": {
-            "type": "string",
-            "nullable": true,
-            "maxLength": 100,
-            "description": "Optional cancer_specific_diagnosis catalog code; null clears it"
-          },
-          "diagnosisDate": {
-            "type": "string",
-            "nullable": true,
-            "format": "date"
-          },
-          "firstSymptomsDate": {
-            "type": "string",
-            "nullable": true,
-            "format": "date"
-          },
-          "healthCenterId": {
-            "type": "string",
-            "nullable": true,
-            "format": "uuid"
-          },
-          "referredHealthCenterId": {
-            "type": "string",
-            "nullable": true,
-            "format": "uuid"
-          },
-          "hasReferral": {
-            "type": "boolean",
-            "nullable": true
-          },
-          "currentCareHealthCenterId": {
-            "type": "string",
-            "nullable": true,
-            "format": "uuid"
-          },
-          "referralDate": {
-            "type": "string",
-            "nullable": true,
-            "format": "date"
-          },
-          "referralOriginHealthCenterId": {
-            "type": "string",
-            "nullable": true,
-            "format": "uuid"
-          },
-          "noReferralNote": {
-            "type": "string",
-            "nullable": true
-          },
-          "diagnosisSpecialty": {
-            "type": "string",
-            "nullable": true
-          },
-          "diagnosisSpecialtyOther": {
-            "type": "string",
-            "nullable": true
-          },
-          "symptomLeadingToCheckup": {
-            "type": "string",
-            "nullable": true,
-            "deprecated": true,
-            "description": "Legacy snapshot. Prefer patient_symptom_reports when a symptom report exists."
-          },
-          "diseaseEvolution": {
-            "type": "string",
-            "nullable": true
-          },
-          "waitTimeForDiagnosis": {
-            "nullable": true,
-            "description": "Omit to recompute from the dates when both are set; null clears it.",
-            "type": "object",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/DurationDto"
-              }
-            ]
-          },
-          "isSepaActiveReferral": {
-            "type": "boolean",
-            "nullable": true
-          },
-          "hasMedicalReport": {
-            "type": "boolean"
-          }
-        },
-        "required": [
-          "followUpId",
-          "changeReason"
-        ]
-      },
-      "CreatePatientInsuranceDto": {
-        "type": "object",
-        "properties": {
-          "insuranceType": {
-            "type": "string",
-            "maxLength": 100
-          },
-          "epsProvider": {
-            "type": "string",
-            "maxLength": 100
-          },
-          "affiliatedViaSepa": {
-            "type": "boolean",
-            "description": "ESSALUD activation achieved by SEPA. SIS affiliations by SEPA belong to sis-affiliation."
-          },
-          "followUpId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "changeReason": {
-            "type": "string"
-          },
-          "startDate": {
-            "type": "string"
-          },
-          "endDate": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "insuranceType",
-          "followUpId"
-        ]
-      },
       "CreatePatientMedicalAppointmentDto": {
         "type": "object",
         "properties": {
@@ -23140,37 +24962,6 @@
         "required": [
           "followUpId",
           "specialty"
-        ]
-      },
-      "CreatePatientSisAffiliationDto": {
-        "type": "object",
-        "properties": {
-          "followUpId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "canAffiliate": {
-            "type": "boolean"
-          },
-          "affiliatedViaSepa": {
-            "type": "boolean"
-          },
-          "expectedDate": {
-            "type": "string"
-          },
-          "cantAffiliateReason": {
-            "type": "string"
-          },
-          "affiliatedAt": {
-            "type": "string"
-          },
-          "comments": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "followUpId",
-          "canAffiliate"
         ]
       },
       "CreatePatientTreatmentDto": {
@@ -23459,116 +25250,6 @@
           }
         }
       },
-      "CreatePatientAddressDto": {
-        "type": "object",
-        "properties": {
-          "department": {
-            "enum": [
-              "AMAZONAS",
-              "ANCASH",
-              "APURIMAC",
-              "AREQUIPA",
-              "AYACUCHO",
-              "CAJAMARCA",
-              "CALLAO",
-              "CUSCO",
-              "HUANCAVELICA",
-              "HUANUCO",
-              "ICA",
-              "JUNIN",
-              "LA_LIBERTAD",
-              "LAMBAYEQUE",
-              "LIMA",
-              "LORETO",
-              "MADRE_DE_DIOS",
-              "MOQUEGUA",
-              "PASCO",
-              "PIURA",
-              "PUNO",
-              "SAN_MARTIN",
-              "TACNA",
-              "TUMBES",
-              "UCAYALI"
-            ],
-            "type": "string"
-          },
-          "travelTimeToHospital": {
-            "$ref": "#/components/schemas/DurationDto"
-          },
-          "averageLodgingCostPeriod": {
-            "enum": [
-              "NIGHT",
-              "MONTH"
-            ],
-            "type": "string"
-          },
-          "followUpId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "type": {
-            "type": "string",
-            "enum": [
-              "PERMANENT",
-              "TEMPORARY"
-            ]
-          },
-          "isPrimary": {
-            "type": "boolean"
-          },
-          "address": {
-            "type": "string"
-          },
-          "district": {
-            "type": "string",
-            "maxLength": 255
-          },
-          "province": {
-            "type": "string",
-            "maxLength": 255
-          },
-          "reference": {
-            "type": "string"
-          },
-          "locationUrl": {
-            "type": "string",
-            "format": "uri"
-          },
-          "locationShareStatus": {
-            "type": "string",
-            "maxLength": 100
-          },
-          "locationShareStatusOther": {
-            "type": "string"
-          },
-          "housingType": {
-            "type": "string",
-            "maxLength": 100
-          },
-          "housingTypeOther": {
-            "type": "string"
-          },
-          "shelterName": {
-            "type": "string"
-          },
-          "averageLodgingCost": {
-            "type": "number",
-            "minimum": 0
-          },
-          "dniMatchesAddress": {
-            "type": "boolean"
-          },
-          "validFrom": {
-            "type": "string"
-          },
-          "validTo": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "type"
-        ]
-      },
       "PatientAddressResponseDto": {
         "type": "object",
         "properties": {
@@ -23817,232 +25498,6 @@
           }
         }
       },
-      "CreatePatientSymptomReportDto": {
-        "type": "object",
-        "properties": {
-          "firstConsultationDate": {
-            "type": "string",
-            "deprecated": true
-          },
-          "isAwaitingDiagnosis": {
-            "type": "boolean",
-            "nullable": true,
-            "deprecated": true
-          },
-          "hasReferral": {
-            "type": "boolean",
-            "nullable": true,
-            "deprecated": true
-          },
-          "referredHealthCenterId": {
-            "type": "string",
-            "format": "uuid",
-            "deprecated": true
-          },
-          "referralNotProvidedReason": {
-            "type": "string",
-            "deprecated": true
-          },
-          "nextConsultationDate": {
-            "type": "string",
-            "deprecated": true
-          },
-          "healthCenterId": {
-            "type": "string",
-            "format": "uuid",
-            "deprecated": true
-          },
-          "specialty": {
-            "type": "string",
-            "maxLength": 255,
-            "deprecated": true,
-            "description": "Legacy owner field. Persist on patient_medical_appointments instead."
-          },
-          "hasReceivedDiagnosis": {
-            "type": "boolean",
-            "nullable": true,
-            "deprecated": true
-          },
-          "reportedDiagnosis": {
-            "type": "string",
-            "deprecated": true
-          },
-          "nonOncologicalDiagnosis": {
-            "type": "string"
-          },
-          "suspectedDiagnosis": {
-            "type": "string"
-          },
-          "nonOncologicalDiagnosisDate": {
-            "type": "string",
-            "format": "date",
-            "description": "Fecha del hecho del diagnóstico no oncológico."
-          },
-          "suspectedDiagnosisDate": {
-            "type": "string",
-            "format": "date",
-            "description": "Fecha del hecho del posible diagnóstico (sospecha)."
-          },
-          "isReceivingReportedTreatment": {
-            "type": "boolean",
-            "nullable": true,
-            "deprecated": true
-          },
-          "reportedTreatment": {
-            "type": "string",
-            "deprecated": true
-          },
-          "reportedTreatmentFrequency": {
-            "deprecated": true,
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/DurationDto"
-              }
-            ]
-          },
-          "notReceivingTreatmentReason": {
-            "type": "string",
-            "deprecated": true
-          },
-          "referredViaSepa": {
-            "type": "boolean",
-            "nullable": true,
-            "description": "Whether the patient was referred to a higher-complexity facility with SEPA support."
-          },
-          "attendedPrimaryCareViaSepa": {
-            "type": "boolean",
-            "nullable": true,
-            "description": "Whether the patient attended a first primary-care consultation with SEPA support."
-          },
-          "firstPrimaryCareViaSepaAt": {
-            "type": "string",
-            "nullable": true,
-            "format": "date",
-            "description": "Date of the first primary-care consultation attended with SEPA support."
-          },
-          "followUpId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "enrollmentId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "discomfortSeverity": {
-            "type": "string",
-            "maxLength": 20
-          },
-          "discomfortDescription": {
-            "type": "string"
-          },
-          "hasDiscomfort": {
-            "type": "boolean",
-            "nullable": true
-          },
-          "checkupMotivation": {
-            "type": "string"
-          },
-          "signsAndSymptoms": {
-            "type": "string"
-          },
-          "indicationsReceived": {
-            "type": "string"
-          },
-          "symptomDuration": {
-            "$ref": "#/components/schemas/DurationDto"
-          },
-          "symptomFrequency": {
-            "$ref": "#/components/schemas/DurationDto"
-          },
-          "isPainPresent": {
-            "type": "boolean"
-          },
-          "painIntensity": {
-            "type": "number",
-            "minimum": 0,
-            "maximum": 10
-          },
-          "painLocation": {
-            "type": "string"
-          },
-          "painDescription": {
-            "type": "string"
-          },
-          "hasSoughtMedicalConsultation": {
-            "type": "boolean"
-          },
-          "hasRequestedMedicalConsultation": {
-            "type": "boolean",
-            "nullable": true
-          },
-          "hasMedicalConsultation": {
-            "type": "boolean",
-            "nullable": true
-          },
-          "noMedicalConsultationReason": {
-            "type": "string"
-          },
-          "appointmentGranted": {
-            "type": "boolean",
-            "nullable": true
-          },
-          "grantedAppointmentDate": {
-            "type": "string"
-          },
-          "appointmentNotGrantedReason": {
-            "type": "string"
-          },
-          "nextConsultationSpecialty": {
-            "type": "string",
-            "maxLength": 255
-          },
-          "nextConsultationNote": {
-            "type": "string"
-          },
-          "consultationStatus": {
-            "type": "string",
-            "enum": [
-              "NOT_OBTAINED",
-              "SCHEDULED",
-              "ATTENDED"
-            ]
-          },
-          "consultationNotObtainedReason": {
-            "type": "string"
-          },
-          "diagnosisSearchDuration": {
-            "$ref": "#/components/schemas/DurationDto"
-          }
-        },
-        "required": [
-          "followUpId"
-        ]
-      },
-      "CreatePatientSocialNoteDto": {
-        "type": "object",
-        "properties": {
-          "followUpId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "type": {
-            "type": "string",
-            "enum": [
-              "SOCIAL_WORKER",
-              "CONADIS",
-              "FISSAL"
-            ]
-          },
-          "note": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "followUpId",
-          "type",
-          "note"
-        ]
-      },
       "PatientSocialNoteResponseDto": {
         "type": "object",
         "properties": {
@@ -24086,48 +25541,6 @@
           "note",
           "authorId",
           "createdAt"
-        ]
-      },
-      "CreatePatientSocialReferralDto": {
-        "type": "object",
-        "properties": {
-          "followUpId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "type": {
-            "enum": [
-              "COMPLAINT",
-              "SOCIAL_WORKER",
-              "FISSAL",
-              "CONADIS"
-            ],
-            "type": "string"
-          },
-          "complaintChannel": {
-            "type": "string",
-            "description": "Catalog `complaint_channel` code."
-          },
-          "healthCenterId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "issue": {
-            "type": "string",
-            "description": "What the complaint is about."
-          },
-          "note": {
-            "type": "string"
-          },
-          "openedAt": {
-            "type": "string",
-            "format": "date",
-            "description": "Defaults to today."
-          }
-        },
-        "required": [
-          "followUpId",
-          "type"
         ]
       },
       "PatientSocialReferralUpdateResponseDto": {
@@ -24271,64 +25684,6 @@
           "updates"
         ]
       },
-      "CreatePatientSocialReferralUpdateDto": {
-        "type": "object",
-        "properties": {
-          "followUpId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "outcome": {
-            "type": "string",
-            "description": "Code from the outcome catalog of the referral type."
-          },
-          "note": {
-            "type": "string"
-          },
-          "occurredOn": {
-            "type": "string",
-            "format": "date",
-            "description": "Fecha real del resultado. Por defecto, la fecha del seguimiento si es histórico; si no, hoy."
-          }
-        },
-        "required": [
-          "followUpId",
-          "outcome"
-        ]
-      },
-      "CreatePatientHealthBackgroundAssessmentDto": {
-        "type": "object",
-        "properties": {
-          "followUpId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "hasPsychiatry": {
-            "type": "boolean"
-          },
-          "activeComorbidities": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/CreatePatientActiveComorbidityDto"
-            }
-          },
-          "limitations": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/CreatePatientLimitationDto"
-            }
-          },
-          "familyCancerHistory": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/CreatePatientFamilyCancerHistoryDto"
-            }
-          }
-        },
-        "required": [
-          "followUpId"
-        ]
-      },
       "PatientDiagnosticStatusEventResponseDto": {
         "type": "object",
         "properties": {
@@ -24409,171 +25764,6 @@
           "createdAt",
           "searchStartedAt",
           "searchDurationMinutes"
-        ]
-      },
-      "DiagnosticStatusDiagnosisDto": {
-        "type": "object",
-        "properties": {
-          "specificDiagnosis": {
-            "type": "string",
-            "nullable": true,
-            "maxLength": 100,
-            "description": "Optional cancer_specific_diagnosis catalog code"
-          },
-          "diagnosisOther": {
-            "type": "string",
-            "nullable": true
-          },
-          "mode": {
-            "enum": [
-              "PARALLEL",
-              "REPLACE"
-            ],
-            "type": "string",
-            "example": "PARALLEL"
-          },
-          "replacementDiagnosisId": {
-            "type": "string",
-            "format": "uuid",
-            "description": "Required when mode is REPLACE; the active diagnosis to retire"
-          },
-          "referredHealthCenterId": {
-            "type": "string",
-            "format": "uuid",
-            "nullable": true
-          },
-          "hasReferral": {
-            "type": "boolean",
-            "nullable": true
-          },
-          "currentCareHealthCenterId": {
-            "type": "string",
-            "nullable": true,
-            "format": "uuid"
-          },
-          "referralDate": {
-            "type": "string",
-            "nullable": true,
-            "format": "date"
-          },
-          "referralOriginHealthCenterId": {
-            "type": "string",
-            "nullable": true,
-            "format": "uuid"
-          },
-          "noReferralNote": {
-            "type": "string",
-            "nullable": true
-          },
-          "diagnosisSpecialtyOther": {
-            "type": "string",
-            "nullable": true
-          },
-          "symptomLeadingToCheckup": {
-            "type": "string",
-            "deprecated": true,
-            "description": "Legacy snapshot. Prefer patient_symptom_reports when a symptom report exists."
-          },
-          "diseaseEvolution": {
-            "type": "string"
-          },
-          "waitTimeForDiagnosis": {
-            "nullable": true,
-            "type": "object",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/DurationDto"
-              }
-            ]
-          },
-          "diagnosis": {
-            "type": "string"
-          },
-          "cancerStage": {
-            "type": "string",
-            "maxLength": 100
-          },
-          "diagnosisDate": {
-            "type": "string"
-          },
-          "firstSymptomsDate": {
-            "type": "string"
-          },
-          "healthCenterId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "diagnosisSpecialty": {
-            "type": "string"
-          },
-          "hasMedicalReport": {
-            "type": "boolean"
-          },
-          "isSepaActiveReferral": {
-            "type": "boolean"
-          },
-          "changeReason": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "mode",
-          "diagnosis"
-        ]
-      },
-      "TransitionPatientDiagnosticStatusDto": {
-        "type": "object",
-        "properties": {
-          "status": {
-            "type": "string",
-            "enum": [
-              "CONFIRMED",
-              "RULED_OUT",
-              "SUSPECTED"
-            ]
-          },
-          "followUpId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "occurredAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "factDate": {
-            "type": "string",
-            "format": "date",
-            "description": "Fecha del hecho: when the result happened. For CONFIRMED it defaults to diagnosis.diagnosisDate."
-          },
-          "diagnosis": {
-            "$ref": "#/components/schemas/DiagnosticStatusDiagnosisDto"
-          },
-          "suspectedDiagnosis": {
-            "type": "string",
-            "description": "Required only for SUSPECTED: the possible oncological diagnosis the patient was told (free text)."
-          },
-          "supportedBySepa": {
-            "type": "boolean"
-          },
-          "notes": {
-            "type": "string"
-          },
-          "healthSubcategory": {
-            "enum": [
-              "SIGNS_AND_SYMPTOMS_PATIENT",
-              "ACTIVE_TREATMENT",
-              "UNDER_CONTROLS",
-              "TREATMENT_ABANDONED",
-              "PALLIATIVE_NO_ACTIVE_TREATMENT",
-              "CANCER_RULED_OUT"
-            ],
-            "type": "string",
-            "description": "Required only for CONFIRMED. Defaults to ACTIVE_TREATMENT. Ignored for RULED_OUT and SUSPECTED."
-          }
-        },
-        "required": [
-          "status",
-          "followUpId"
         ]
       },
       "PatientDocumentResponseDto": {
@@ -24699,76 +25889,6 @@
           "offset"
         ]
       },
-      "CreatePsychooncologyAppointmentDto": {
-        "type": "object",
-        "properties": {
-          "beneficiaryType": {
-            "enum": [
-              "PATIENT",
-              "COMPANION"
-            ],
-            "type": "string"
-          },
-          "companionId": {
-            "type": "string",
-            "nullable": true,
-            "format": "uuid"
-          },
-          "isAdditionalSession": {
-            "type": "boolean",
-            "description": "Required once the base cycle already has its 4 sessions (scheduled by an agent)"
-          },
-          "reminderMode": {
-            "enum": [
-              "TWO_HOURS",
-              "ONE_DAY",
-              "CUSTOM",
-              "MANUAL"
-            ],
-            "type": "string",
-            "default": "MANUAL"
-          },
-          "remindAt": {
-            "type": "string",
-            "format": "date-time",
-            "description": "Required when reminderMode is CUSTOM"
-          },
-          "patientId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "availabilityId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "followUpId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "patientEmail": {
-            "type": "string"
-          },
-          "zoomLink": {
-            "type": "string",
-            "format": "uri"
-          },
-          "modality": {
-            "type": "string",
-            "enum": [
-              "CALL",
-              "VIDEO_CALL"
-            ]
-          },
-          "schedulingNotes": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "patientId",
-          "availabilityId",
-          "modality"
-        ]
-      },
       "PsychooncologyAppointmentResponseDto": {
         "type": "object",
         "properties": {
@@ -24779,6 +25899,10 @@
           "patientId": {
             "type": "string",
             "format": "uuid"
+          },
+          "patientFullName": {
+            "type": "string",
+            "nullable": true
           },
           "beneficiaryType": {
             "enum": [
@@ -24962,6 +26086,7 @@
         "required": [
           "id",
           "patientId",
+          "patientFullName",
           "beneficiaryType",
           "companionId",
           "companionFullName",
@@ -25031,6 +26156,25 @@
           "hasUnmanagedNoShows",
           "count",
           "appointmentIds"
+        ]
+      },
+      "PsychooncologyAppointmentListResponseDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PsychooncologyAppointmentResponseDto"
+            }
+          },
+          "total": {
+            "type": "number",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "data",
+          "total"
         ]
       },
       "UpdatePsychooncologyAppointmentDto": {
@@ -28021,161 +29165,6 @@
           "occurredOn"
         ]
       },
-      "CreatePatientNonOncologicalFollowUpDto": {
-        "type": "object",
-        "properties": {
-          "followUpId": {
-            "type": "string",
-            "nullable": true,
-            "format": "uuid"
-          },
-          "enrollmentId": {
-            "type": "string",
-            "nullable": true,
-            "format": "uuid"
-          },
-          "diagnosticStatusEventId": {
-            "type": "string",
-            "nullable": true,
-            "format": "uuid"
-          },
-          "diagnosis": {
-            "type": "string"
-          },
-          "occurredOn": {
-            "type": "string",
-            "format": "date"
-          },
-          "receivesTreatment": {
-            "type": "boolean",
-            "nullable": true
-          },
-          "treatmentName": {
-            "type": "string",
-            "nullable": true
-          },
-          "medication": {
-            "type": "string",
-            "nullable": true
-          },
-          "treatmentFrequency": {
-            "nullable": true,
-            "type": "object",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/DurationDto"
-              }
-            ]
-          },
-          "hasControls": {
-            "type": "boolean",
-            "nullable": true
-          },
-          "controlSpecialty": {
-            "type": "string",
-            "nullable": true
-          },
-          "controlPeriodicity": {
-            "nullable": true,
-            "type": "object",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/DurationDto"
-              }
-            ]
-          },
-          "status": {
-            "enum": [
-              "ACTIVE",
-              "DISCHARGED"
-            ],
-            "type": "string"
-          },
-          "dischargedOn": {
-            "type": "string",
-            "nullable": true,
-            "format": "date"
-          },
-          "dischargeReason": {
-            "type": "string",
-            "nullable": true
-          }
-        },
-        "required": [
-          "diagnosis"
-        ]
-      },
-      "UpdatePatientNonOncologicalFollowUpDto": {
-        "type": "object",
-        "properties": {
-          "diagnosticStatusEventId": {
-            "type": "string",
-            "nullable": true,
-            "format": "uuid"
-          },
-          "diagnosis": {
-            "type": "string"
-          },
-          "occurredOn": {
-            "type": "string",
-            "format": "date"
-          },
-          "receivesTreatment": {
-            "type": "boolean",
-            "nullable": true
-          },
-          "treatmentName": {
-            "type": "string",
-            "nullable": true
-          },
-          "medication": {
-            "type": "string",
-            "nullable": true
-          },
-          "treatmentFrequency": {
-            "nullable": true,
-            "type": "object",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/DurationDto"
-              }
-            ]
-          },
-          "hasControls": {
-            "type": "boolean",
-            "nullable": true
-          },
-          "controlSpecialty": {
-            "type": "string",
-            "nullable": true
-          },
-          "controlPeriodicity": {
-            "nullable": true,
-            "type": "object",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/DurationDto"
-              }
-            ]
-          },
-          "status": {
-            "enum": [
-              "ACTIVE",
-              "DISCHARGED"
-            ],
-            "type": "string"
-          },
-          "dischargedOn": {
-            "type": "string",
-            "nullable": true,
-            "format": "date"
-          },
-          "dischargeReason": {
-            "type": "string",
-            "nullable": true
-          }
-        }
-      },
       "ChangeLogEntryResponseDto": {
         "type": "object",
         "properties": {
@@ -29460,59 +30449,6 @@
         "required": [
           "data",
           "total"
-        ]
-      },
-      "CreateReenrollmentDto": {
-        "type": "object",
-        "properties": {
-          "reason": {
-            "type": "string",
-            "maxLength": 100,
-            "description": "Código del catálogo reenrollment_reason"
-          },
-          "entrySource": {
-            "type": "string",
-            "maxLength": 100,
-            "description": "Código del catálogo entry_source"
-          },
-          "entrySubSource": {
-            "type": "string",
-            "maxLength": 100,
-            "description": "Código del catálogo entry_sub_source"
-          },
-          "healthPhase": {
-            "enum": [
-              "CANCER_DIAGNOSIS",
-              "SIGNS_AND_SYMPTOMS"
-            ],
-            "type": "string"
-          },
-          "healthSubcategory": {
-            "enum": [
-              "SIGNS_AND_SYMPTOMS_PATIENT",
-              "ACTIVE_TREATMENT",
-              "UNDER_CONTROLS",
-              "TREATMENT_ABANDONED",
-              "PALLIATIVE_NO_ACTIVE_TREATMENT",
-              "CANCER_RULED_OUT"
-            ],
-            "type": "string"
-          },
-          "contactDataConfirmed": {
-            "type": "boolean",
-            "description": "El agente revisó teléfono, dirección, seguro y contacto principal (se editan con sus endpoints).",
-            "example": true
-          },
-          "notes": {
-            "type": "string",
-            "maxLength": 2000
-          }
-        },
-        "required": [
-          "reason",
-          "entrySource",
-          "healthPhase",
-          "contactDataConfirmed"
         ]
       },
       "ReenrollmentResponseDto": {

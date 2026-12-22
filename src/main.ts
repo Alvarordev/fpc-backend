@@ -9,6 +9,7 @@ import { Logger } from 'nestjs-pino';
 import { AppModule } from './app.module';
 import { HttpExceptionFilter } from './shared/filters/http-exception.filter';
 import { parseCorsOrigins } from './config/cors-origin';
+import { cookieOriginGuard } from './shared/security/cookie-origin-guard';
 import { createOpenApiConfig } from './openapi/openapi.config';
 
 async function bootstrap() {
@@ -18,10 +19,16 @@ async function bootstrap() {
   app.useLogger(app.get(Logger));
   app.use(helmet());
   app.use(cookieParser());
-  app.enableCors({
-    origin: parseCorsOrigins(configService.getOrThrow<string>('CORS_ORIGIN')),
-    credentials: true,
-  });
+  const corsOrigins = parseCorsOrigins(
+    configService.getOrThrow<string>('CORS_ORIGIN'),
+  );
+  app.enableCors({ origin: corsOrigins, credentials: true });
+  app.use(
+    cookieOriginGuard(corsOrigins, [
+      configService.getOrThrow<string>('ACCESS_TOKEN_COOKIE_NAME'),
+      configService.getOrThrow<string>('REFRESH_TOKEN_COOKIE_NAME'),
+    ]),
+  );
   app.useGlobalPipes(
     new ValidationPipe({
       whitelist: true,
