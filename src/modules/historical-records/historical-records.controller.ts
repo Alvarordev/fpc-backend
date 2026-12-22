@@ -361,6 +361,7 @@ export class HistoricalRecordsController {
     return {
       id: item.id,
       patientId: item.patientId,
+      patientFullName: item.patient?.fullName ?? null,
       beneficiaryType: item.beneficiaryType,
       companionId: item.companionId,
       companionFullName: item.companion?.fullName ?? null,

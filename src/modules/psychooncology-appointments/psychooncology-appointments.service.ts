@@ -43,7 +43,10 @@ import { Volunteer } from '../../database/entities/volunteer.entity';
 import { PatientAccessService } from '../patients/access/patient-access.service';
 import { PatientSummaryInvalidationService } from '../patient-summaries/patient-summary-invalidation.service';
 import { CreatePsychooncologyAppointmentDto } from './dto/create-psychooncology-appointment.dto';
-import { FindPsychooncologyAppointmentsQueryDto } from './dto/list-psychooncology-appointments.dto';
+import {
+  FindPsychooncologyAppointmentsQueryDto,
+  PSYCHOONCOLOGY_LIST_DEFAULT_LIMIT,
+} from './dto/list-psychooncology-appointments.dto';
 import { UpdatePsychooncologyAppointmentDto } from './dto/update-psychooncology-appointment.dto';
 import { ReschedulePsychooncologyAppointmentDto } from './dto/reschedule-psychooncology-appointment.dto';
 import type { CreateHistoricalPsychooncologyAppointmentDto } from '../historical-records/dto/create-historical-psychooncology-appointment.dto';
@@ -403,13 +406,20 @@ export class PsychooncologyAppointmentsService {
     queryInput: FindPsychooncologyAppointmentsQueryDto,
     user: User,
   ) {
+    const ascending = queryInput.from !== undefined;
+    const direction = ascending ? 'ASC' : 'DESC';
     const query = this.appointments
       .createQueryBuilder('appointment')
       .leftJoinAndSelect('appointment.companion', 'companion')
       .leftJoinAndSelect('appointment.volunteer', 'volunteer')
-      .orderBy('appointment.scheduled_on', 'DESC', 'NULLS LAST')
-      .addOrderBy('appointment.scheduled_at', 'DESC', 'NULLS LAST')
-      .addOrderBy('appointment.id', 'DESC');
+      .leftJoinAndSelect('appointment.patient', 'patient')
+      .orderBy('appointment.scheduled_on', direction, 'NULLS LAST')
+      .addOrderBy('appointment.scheduled_at', direction, 'NULLS LAST')
+      .addOrderBy('appointment.id', direction);
+    if (ascending)
+      query.andWhere('appointment.scheduled_at >= :from', {
+        from: new Date(queryInput.from!),
+      });
     const volunteerId = await this.access.volunteerIdFor(user);
     if (volunteerId) {
       query.andWhere('appointment.volunteer_id = :volunteerId', {
@@ -438,7 +448,11 @@ export class PsychooncologyAppointmentsService {
       });
     if (!volunteerId)
       await this.access.scopeQuery(query, 'appointment.patient_id', user);
-    return query.getMany();
+    const [data, total] = await query
+      .take(queryInput.limit ?? PSYCHOONCOLOGY_LIST_DEFAULT_LIMIT)
+      .skip(queryInput.offset ?? 0)
+      .getManyAndCount();
+    return { data, total };
   }
 
   async findOne(id: string, user: User) {

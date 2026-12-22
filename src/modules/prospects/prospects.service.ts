@@ -60,6 +60,7 @@ async function addOrigin(
   return { id };
 }
 
+export const PROSPECTS_DEFAULT_PAGE_SIZE = 30;
 @Injectable()
 export class ProspectsService {
   constructor(private readonly db: DataSource) {}
@@ -76,7 +77,7 @@ export class ProspectsService {
       AND ($7::text IS NULL OR f.closure_reason=$7))
    ) x WHERE ($8::text IS NULL OR x.status=$8)
   ) SELECT (SELECT count(*)::int FROM filtered) total,coalesce(json_agg(sub),'[]') items FROM
-   (SELECT * FROM filtered ORDER BY scheduled_at NULLS LAST,entry_date DESC,id LIMIT 30 OFFSET $9) sub`,
+   (SELECT * FROM filtered ORDER BY scheduled_at NULLS LAST,entry_date DESC,id LIMIT $10 OFFSET $9) sub`,
       [
         q.search,
         q.agentId,
@@ -87,6 +88,7 @@ export class ProspectsService {
         q.reason,
         q.status,
         q.offset ?? 0,
+        q.limit ?? PROSPECTS_DEFAULT_PAGE_SIZE,
       ],
     );
     return page;

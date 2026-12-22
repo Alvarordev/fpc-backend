@@ -33,7 +33,10 @@ import {
 import { CreatePsychooncologyAppointmentDto } from './dto/create-psychooncology-appointment.dto';
 import { FindPsychooncologyAppointmentsQueryDto } from './dto/list-psychooncology-appointments.dto';
 import { UpdatePsychooncologyAppointmentDto } from './dto/update-psychooncology-appointment.dto';
-import { PsychooncologyAppointmentResponseDto } from './dto/psychooncology-appointment-response.dto';
+import {
+  PsychooncologyAppointmentListResponseDto,
+  PsychooncologyAppointmentResponseDto,
+} from './dto/psychooncology-appointment-response.dto';
 import { ReschedulePsychooncologyAppointmentDto } from './dto/reschedule-psychooncology-appointment.dto';
 import { SetReminderMessageDto } from '../reminders/dto/set-reminder-message.dto';
 import { AppointmentReminderResponseDto } from './dto/appointment-reminder-response.dto';
@@ -109,8 +112,12 @@ export class PsychooncologyAppointmentsController {
 
   @Get()
   @Roles(...READ)
-  @ApiOperation({ summary: 'List psycho-oncology appointments' })
-  @ApiOkResponse({ type: PsychooncologyAppointmentResponseDto, isArray: true })
+  @ApiOperation({
+    summary: 'List psycho-oncology appointments',
+    description:
+      'Paginated. Newest first; with `from`, only sessions from that instant, oldest first.',
+  })
+  @ApiOkResponse({ type: PsychooncologyAppointmentListResponseDto })
   @ApiQuery({ name: 'volunteerId', required: false, format: 'uuid' })
   @ApiQuery({ name: 'patientId', required: false, format: 'uuid' })
   @ApiQuery({
@@ -129,7 +136,7 @@ export class PsychooncologyAppointmentsController {
   ) {
     return this.service
       .findAll(query, user)
-      .then((items) => items.map(this.toResponse));
+      .then(({ data, total }) => ({ data: data.map(this.toResponse), total }));
   }
 
   @Get(':id')
@@ -301,6 +308,7 @@ export class PsychooncologyAppointmentsController {
     return {
       id: item.id,
       patientId: item.patientId,
+      patientFullName: item.patient?.fullName ?? null,
       beneficiaryType: item.beneficiaryType,
       companionId: item.companionId,
       companionFullName: item.companion?.fullName ?? null,
