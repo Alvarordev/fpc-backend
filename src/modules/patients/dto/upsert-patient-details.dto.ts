@@ -85,11 +85,16 @@ export class UpsertPatientDetailsDto {
   @MaxLength(100)
   nativeLanguage?: string;
 
-  @ApiPropertyOptional({ type: Number, minimum: 0 })
+  @ApiPropertyOptional({ type: Boolean })
+  @IsOptional()
+  @IsBoolean()
+  hasChildren?: boolean;
+
+  @ApiPropertyOptional({ type: Number, nullable: true, minimum: 0 })
   @IsOptional()
   @IsInt()
   @Min(0)
-  childrenCount?: number;
+  childrenCount?: number | null;
 
   @ApiPropertyOptional()
   @IsOptional()

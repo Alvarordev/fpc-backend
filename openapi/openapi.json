@@ -17064,8 +17064,12 @@
             "type": "string",
             "maxLength": 100
           },
+          "hasChildren": {
+            "type": "boolean"
+          },
           "childrenCount": {
             "type": "number",
+            "nullable": true,
             "minimum": 0
           },
           "requiresTranslation": {
@@ -23102,6 +23106,10 @@
             "type": "string",
             "nullable": true
           },
+          "hasChildren": {
+            "type": "boolean",
+            "nullable": true
+          },
           "childrenCount": {
             "type": "number",
             "nullable": true
@@ -23200,6 +23208,7 @@
           "emergencyContactGender",
           "educationLevel",
           "nativeLanguage",
+          "hasChildren",
           "childrenCount",
           "requiresTranslation",
           "referredToSocialWorker",
