@@ -29,6 +29,7 @@ import { CompanionPatient } from '../../database/entities/companion-patient.enti
 import { PatientAddress } from '../../database/entities/patient-address.entity';
 import { TreatmentMedication } from '../../database/entities/treatment-medication.entity';
 import { HealthCenter } from '../../database/entities/health-center.entity';
+import { PatientSepaWorkshopResponse } from '../../database/entities/patient-sepa-workshop-response.entity';
 import { PatientDetails } from '../../database/entities/patient-details.entity';
 import { PatientHealthPhaseHistory } from '../../database/entities/patient-health-phase-history.entity';
 import { PatientHealthSubcategoryHistory } from '../../database/entities/patient-health-subcategory-history.entity';
@@ -85,6 +86,7 @@ import { PatientHealthSubcategoryService } from './health-subcategory/patient-he
       PatientActivityEvent,
       Patient,
       PatientDetails,
+      PatientSepaWorkshopResponse,
       PatientHealthPhaseHistory,
       PatientHealthSubcategoryHistory,
       PatientAddress,

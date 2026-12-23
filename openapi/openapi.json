@@ -17011,6 +17011,43 @@
           "unit"
         ]
       },
+      "SepaWorkshopDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 160
+          },
+          "occurredOn": {
+            "type": "string",
+            "pattern": "^[1-9]\\d{3}-\\d{2}-\\d{2}$",
+            "format": "date"
+          }
+        },
+        "required": [
+          "name",
+          "occurredOn"
+        ]
+      },
+      "SepaWorkshopResponseInputDto": {
+        "type": "object",
+        "properties": {
+          "attended": {
+            "type": "boolean"
+          },
+          "workshops": {
+            "maxItems": 20,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SepaWorkshopDto"
+            }
+          }
+        },
+        "required": [
+          "attended",
+          "workshops"
+        ]
+      },
       "UpsertPatientDetailsDto": {
         "type": "object",
         "properties": {
@@ -17122,6 +17159,40 @@
           "attendedEducationalTalkAt": {
             "type": "string",
             "format": "date"
+          },
+          "receivedNutritionGuide": {
+            "type": "boolean"
+          },
+          "receivedNutritionCounseling": {
+            "type": "boolean"
+          },
+          "sepaSupportGroups": {
+            "uniqueItems": true,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "AURORA",
+                "CEREZOS"
+              ]
+            }
+          },
+          "sepaWhatsAppChannels": {
+            "uniqueItems": true,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "COMUNIDAD_SEPA",
+                "SEPA_PREVENIMOS"
+              ]
+            }
+          },
+          "attendedSepaPrevenimosActivity": {
+            "type": "boolean"
+          },
+          "sepaWorkshopResponse": {
+            "$ref": "#/components/schemas/SepaWorkshopResponseInputDto"
           }
         }
       },
@@ -23178,6 +23249,40 @@
             "nullable": true,
             "format": "date"
           },
+          "receivedNutritionGuide": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "receivedNutritionCounseling": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "sepaSupportGroups": {
+            "nullable": true,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "AURORA",
+                "CEREZOS"
+              ]
+            }
+          },
+          "sepaWhatsAppChannels": {
+            "nullable": true,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "COMUNIDAD_SEPA",
+                "SEPA_PREVENIMOS"
+              ]
+            }
+          },
+          "attendedSepaPrevenimosActivity": {
+            "type": "boolean",
+            "nullable": true
+          },
           "createdAt": {
             "type": "string",
             "format": "date-time"
@@ -23226,6 +23331,11 @@
           "shelterSepaProviderOther",
           "attendedEducationalTalk",
           "attendedEducationalTalkAt",
+          "receivedNutritionGuide",
+          "receivedNutritionCounseling",
+          "sepaSupportGroups",
+          "sepaWhatsAppChannels",
+          "attendedSepaPrevenimosActivity",
           "createdAt",
           "updatedAt",
           "healthPhaseHistory"
@@ -24454,6 +24564,30 @@
           "updatedAt"
         ]
       },
+      "SepaWorkshopResponseDto": {
+        "type": "object",
+        "properties": {
+          "attended": {
+            "type": "boolean"
+          },
+          "workshops": {
+            "maxItems": 20,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SepaWorkshopDto"
+            }
+          },
+          "followUpId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "attended",
+          "workshops",
+          "followUpId"
+        ]
+      },
       "PatientResponsibleAgentResponseDto": {
         "type": "object",
         "properties": {
@@ -24640,6 +24774,12 @@
               "$ref": "#/components/schemas/PatientNonOncologicalFollowUpResponseDto"
             }
           },
+          "sepaWorkshopResponses": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SepaWorkshopResponseDto"
+            }
+          },
           "companions": {
             "type": "array",
             "items": {
@@ -24692,6 +24832,7 @@
           "healthBackgroundAssessments",
           "psychooncologySupportAssessments",
           "nonOncologicalFollowUps",
+          "sepaWorkshopResponses",
           "companions",
           "responsibleAgent",
           "canEdit"

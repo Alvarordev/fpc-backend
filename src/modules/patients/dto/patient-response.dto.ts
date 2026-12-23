@@ -1,4 +1,10 @@
 import { Companion } from '../../../database/entities/companion.entity';
+import {
+  PatientSepaWorkshopResponse,
+  SepaSupportGroup,
+  SepaWhatsAppChannel,
+} from '../../../database/entities/patient-sepa-workshop-response.entity';
+import { SepaWorkshopResponseDto } from './sepa-workshop-response.dto';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { PatientSummaryStatus } from '../../../database/entities/patient-summary.entity';
 import { FollowUp } from '../../../database/entities/follow-up.entity';
@@ -153,6 +159,21 @@ export class PatientDetailsResponseDto {
   @ApiProperty({ format: 'date', nullable: true })
   attendedEducationalTalkAt!: string | null;
 
+  @ApiProperty({ type: Boolean, nullable: true })
+  receivedNutritionGuide!: boolean | null;
+
+  @ApiProperty({ type: Boolean, nullable: true })
+  receivedNutritionCounseling!: boolean | null;
+
+  @ApiProperty({ enum: SepaSupportGroup, isArray: true, nullable: true })
+  sepaSupportGroups!: SepaSupportGroup[] | null;
+
+  @ApiProperty({ enum: SepaWhatsAppChannel, isArray: true, nullable: true })
+  sepaWhatsAppChannels!: SepaWhatsAppChannel[] | null;
+
+  @ApiProperty({ type: Boolean, nullable: true })
+  attendedSepaPrevenimosActivity!: boolean | null;
+
   @ApiProperty({ format: 'date-time' })
   createdAt!: string;
 
@@ -216,6 +237,11 @@ export class PatientDetailsResponseDto {
       shelterSepaProviderOther: details.shelterSepaProviderOther,
       attendedEducationalTalk: details.attendedEducationalTalk,
       attendedEducationalTalkAt: details.attendedEducationalTalkAt,
+      receivedNutritionGuide: details.receivedNutritionGuide,
+      receivedNutritionCounseling: details.receivedNutritionCounseling,
+      sepaSupportGroups: details.sepaSupportGroups,
+      sepaWhatsAppChannels: details.sepaWhatsAppChannels,
+      attendedSepaPrevenimosActivity: details.attendedSepaPrevenimosActivity,
       createdAt: details.createdAt.toISOString(),
       updatedAt: details.updatedAt.toISOString(),
       healthPhaseHistory: history.map((history) =>
@@ -351,6 +377,9 @@ export class PatientDetailsWithSummaryResponseDto extends PatientResponseDto {
   })
   nonOncologicalFollowUps!: PatientNonOncologicalFollowUpResponseDto[];
 
+  @ApiProperty({ type: [SepaWorkshopResponseDto] })
+  sepaWorkshopResponses!: SepaWorkshopResponseDto[];
+
   @ApiProperty({ type: () => CompanionPatientResponseDto, isArray: true })
   companions!: CompanionPatientResponseDto[];
 
@@ -380,6 +409,7 @@ export class PatientDetailsWithSummaryResponseDto extends PatientResponseDto {
       healthBackgroundAssessments: PatientHealthBackgroundAssessment[];
       psychooncologySupportAssessments: PatientPsychooncologySupportAssessment[];
       nonOncologicalFollowUps: PatientNonOncologicalFollowUp[];
+      sepaWorkshopResponses: PatientSepaWorkshopResponse[];
       companions: CompanionPatient[];
       healthPhaseHistory: PatientHealthPhaseHistory[];
       responsibleAgent: PatientResponsibleAgentResponseDto | null;
@@ -423,6 +453,13 @@ export class PatientDetailsWithSummaryResponseDto extends PatientResponseDto {
         ),
       nonOncologicalFollowUps: patient.nonOncologicalFollowUps.map((record) =>
         PatientNonOncologicalFollowUpResponseDto.from(record),
+      ),
+      sepaWorkshopResponses: patient.sepaWorkshopResponses.map(
+        ({ followUpId, attended, workshops }) => ({
+          followUpId,
+          attended,
+          workshops,
+        }),
       ),
       companions: patient.companions.map((companion) =>
         CompanionPatientResponseDto.from(companion),

@@ -422,7 +422,7 @@ export class DashboardIndicatorsService {
           benefitPsychooncology:
             'e5: pacientes con al menos una sesion de psicooncologia COMPLETED antes del fin del periodo.',
           benefitEducationalTalks:
-            'e5: pacientes con patient_details.attended_educational_talk = true (provisional hasta CH2).',
+            'e5: pacientes con una asistencia registrada a una charla o taller de SEPA.',
           allThreeBenefits: 'e6: pacientes con los tres beneficios.',
         },
       ),
@@ -1423,7 +1423,13 @@ export class DashboardIndicatorsService {
               AND psycho.status = 'COMPLETED'
               AND COALESCE(psycho.completed_at, psycho.scheduled_at) < ${p.to}
           ) AS has_psycho,
-          COALESCE(details.attended_educational_talk, false) AS has_talk
+          (COALESCE(details.attended_educational_talk, false) OR EXISTS (
+            SELECT 1 FROM patient_sepa_workshop_responses response
+            CROSS JOIN LATERAL jsonb_array_elements(response.workshops) AS workshop(entry)
+            WHERE response.patient_id = cohort.patient_id
+              AND response.attended
+              AND (workshop.entry->>'occurredOn')::date < ${p.toDate}
+          )) AS has_talk
         FROM cohort
         LEFT JOIN patient_details details ON details.patient_id = cohort.patient_id
       )
