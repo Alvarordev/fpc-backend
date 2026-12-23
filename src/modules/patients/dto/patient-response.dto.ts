@@ -99,7 +99,10 @@ export class PatientDetailsResponseDto {
   @ApiProperty({ nullable: true })
   nativeLanguage!: string | null;
 
-  @ApiProperty({ nullable: true })
+  @ApiProperty({ type: Boolean, nullable: true })
+  hasChildren!: boolean | null;
+
+  @ApiProperty({ type: Number, nullable: true })
   childrenCount!: number | null;
 
   @ApiProperty()
@@ -190,6 +193,12 @@ export class PatientDetailsResponseDto {
       emergencyContactGender: details.emergencyContactGender,
       educationLevel: details.educationLevel,
       nativeLanguage: details.nativeLanguage,
+      hasChildren:
+        details.childrenCount == null
+          ? details.hasChildrenWithoutCount
+            ? true
+            : null
+          : details.childrenCount > 0,
       childrenCount: details.childrenCount,
       requiresTranslation: details.requiresTranslation,
       referredToSocialWorker: details.referredToSocialWorker,

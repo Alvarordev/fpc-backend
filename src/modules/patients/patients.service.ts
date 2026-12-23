@@ -1,3 +1,4 @@
+import { patientChildrenPatch } from './patient-children';
 import { PatientActivityEvent } from '../../database/entities/patient-activity-event.entity';
 import { AuditContextService } from '../../shared/audit/audit-context.service';
 import {
@@ -1076,6 +1077,8 @@ export class PatientsService {
 
     const {
       travelTimeToHospital,
+      hasChildren,
+      childrenCount,
       birthCountry,
       birthDepartment,
       educationLevel,
@@ -1135,6 +1138,7 @@ export class PatientsService {
     );
     const normalized = {
       ...rest,
+      ...patientChildrenPatch(hasChildren, childrenCount),
       healthPhase,
       healthSubcategory,
       birthCountry: nextBirthCountry,

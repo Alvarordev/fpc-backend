@@ -117,6 +117,9 @@ export class PatientDetails {
   @Column({ name: 'children_count', type: 'int', nullable: true })
   childrenCount!: number | null;
 
+  @Column({ name: 'has_children_without_count', type: 'boolean', default: false })
+  hasChildrenWithoutCount!: boolean;
+
   @Column({ name: 'requires_translation', type: 'boolean', default: false })
   requiresTranslation!: boolean;
   @Column({
