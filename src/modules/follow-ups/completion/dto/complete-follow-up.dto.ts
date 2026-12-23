@@ -9,6 +9,10 @@ import {
   MaxLength,
   ValidateNested,
 } from 'class-validator';
+import {
+  AddPatientIncidentCommentDto,
+  CreatePatientIncidentDto,
+} from '../../../patient-incidents/patient-incidents.dto';
 import { CreateAlertDto } from '../../../alerts/dto/create-alert.dto';
 import { CreateReenrollmentDto } from '../../../enrollments/dto/reenrollment.dto';
 import { CreatePatientAddressDto } from '../../../patients/addresses/dto/create-patient-address.dto';
@@ -247,6 +251,18 @@ export class CompleteFollowUpDto {
   @ValidateNested()
   @Type(() => CreateAlertDto)
   alert?: CreateAlertDto;
+
+  @ApiPropertyOptional({ type: CreatePatientIncidentDto })
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => CreatePatientIncidentDto)
+  patientIncident?: CreatePatientIncidentDto;
+
+  @ApiPropertyOptional({ type: AddPatientIncidentCommentDto })
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => AddPatientIncidentCommentDto)
+  patientIncidentComment?: AddPatientIncidentCommentDto;
 
   @ApiPropertyOptional({
     type: CreatePsychooncologyAppointmentDto,

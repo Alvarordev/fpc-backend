@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { PatientIncidentsModule } from '../../patient-incidents/patient-incidents.module';
 import { AlertsModule } from '../../alerts/alerts.module';
 import { EnrollmentsModule } from '../../enrollments/enrollments.module';
 import { PatientAccessModule } from '../../patients/access/patient-access.module';
@@ -14,6 +15,7 @@ import { FollowUpCompletionService } from './follow-up-completion.service';
     PatientsModule,
     PatientAccessModule,
     AlertsModule,
+    PatientIncidentsModule,
     PsychooncologyAppointmentsModule,
     EnrollmentsModule,
   ],

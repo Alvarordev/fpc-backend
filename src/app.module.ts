@@ -10,6 +10,7 @@ import { LoggerModule } from 'nestjs-pino';
 import { AuthModule } from './modules/auth/auth.module';
 import { AgentsModule } from './modules/agents/agents.module';
 import { FoundationsModule } from './modules/foundations/foundations.module';
+import { PatientIncidentsModule } from './modules/patient-incidents/patient-incidents.module';
 import { AlertsModule } from './modules/alerts/alerts.module';
 import { EnrollmentsModule } from './modules/enrollments/enrollments.module';
 import { envValidationSchema } from './config/env.validation';
@@ -109,6 +110,7 @@ import { SupportTicketsModule } from './modules/support-tickets/support-tickets.
     PsychooncologyAppointmentsModule,
     MedicalAppointmentsModule,
     AlertsModule,
+    PatientIncidentsModule,
     HealthModule,
     WebsocketsModule,
     PatientSummariesModule,
