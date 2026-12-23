@@ -573,6 +573,7 @@ async function upsertHistoricalDetails(
     followUpId,
   );
   await services.patients.upsertDetails(patientId, details, manager, {
+    followUpId,
     ...(changedAt ? { changedAt } : {}),
   });
 }

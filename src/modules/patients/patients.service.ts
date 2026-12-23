@@ -1,4 +1,5 @@
 import { patientChildrenPatch } from './patient-children';
+import { PatientSepaWorkshopResponse } from '../../database/entities/patient-sepa-workshop-response.entity';
 import { PatientActivityEvent } from '../../database/entities/patient-activity-event.entity';
 import { AuditContextService } from '../../shared/audit/audit-context.service';
 import {
@@ -726,6 +727,7 @@ export class PatientsService {
       healthBackgroundAssessments: PatientHealthBackgroundAssessment[];
       psychooncologySupportAssessments: PatientPsychooncologySupportAssessment[];
       nonOncologicalFollowUps: PatientNonOncologicalFollowUp[];
+      sepaWorkshopResponses: PatientSepaWorkshopResponse[];
       companions: CompanionPatient[];
       healthPhaseHistory: PatientHealthPhaseHistory[];
       responsibleAgent: { id: string; fullName: string } | null;
@@ -745,6 +747,7 @@ export class PatientsService {
       healthBackgroundAssessments,
       psychooncologySupportAssessments,
       nonOncologicalFollowUps,
+      sepaWorkshopResponses,
       companions,
       healthPhaseHistory,
       responsibleAgent,
@@ -803,6 +806,10 @@ export class PatientsService {
         where: { patientId: id },
         order: { occurredOn: 'DESC', createdAt: 'DESC', id: 'DESC' },
       }),
+      this.dataSource.getRepository(PatientSepaWorkshopResponse).find({
+        where: { patientId: id },
+        order: { followUpId: 'ASC' },
+      }),
       this.companionPatientsRepository.find({
         where: { patientId: id },
         relations: { companion: true },
@@ -827,6 +834,7 @@ export class PatientsService {
       healthBackgroundAssessments,
       psychooncologySupportAssessments,
       nonOncologicalFollowUps,
+      sepaWorkshopResponses,
       companions,
       healthPhaseHistory,
       responsibleAgent,
@@ -989,7 +997,7 @@ export class PatientsService {
      * When the phase/subcategory change really happened. Historical loads pass
      * the follow-up or enrollment date; omitted, history rows default to now.
      */
-    options: { changedAt?: Date } = {},
+    options: { changedAt?: Date; followUpId?: string } = {},
   ): Promise<PatientDetails> {
     if (!manager) {
       return this.dataSource.transaction((transactionManager) =>
@@ -1079,6 +1087,7 @@ export class PatientsService {
       travelTimeToHospital,
       hasChildren,
       childrenCount,
+      sepaWorkshopResponse,
       birthCountry,
       birthDepartment,
       educationLevel,
@@ -1207,6 +1216,28 @@ export class PatientsService {
       saved.primaryHealthCenter = await healthCenters.findOne({
         where: { id: saved.primaryHealthCenterId },
       });
+    if (sepaWorkshopResponse) {
+      if (!options.followUpId) {
+        throw new BadRequestException(
+          'Registra las charlas y talleres desde un seguimiento.',
+        );
+      }
+      const hasWorkshops = sepaWorkshopResponse.workshops.length > 0;
+      if (sepaWorkshopResponse.attended !== hasWorkshops) {
+        throw new BadRequestException(
+          'Indica el nombre y la fecha de cada charla o taller al que asistió.',
+        );
+      }
+      await manager.getRepository(PatientSepaWorkshopResponse).upsert(
+        {
+          attended: sepaWorkshopResponse.attended,
+          workshops: sepaWorkshopResponse.workshops,
+          followUpId: options.followUpId,
+          patientId: id,
+        },
+        ['followUpId'],
+      );
+    }
     await this.invalidations.markDirty(id, manager);
     return Object.assign(saved, { healthPhaseHistory });
   }

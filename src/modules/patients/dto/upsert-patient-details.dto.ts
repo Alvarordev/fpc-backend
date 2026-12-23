@@ -1,8 +1,12 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import {
+  ArrayUnique,
+  IsArray,
+  IsEnum,
   IsBoolean,
   IsDateString,
   IsInt,
+  IsObject,
   IsOptional,
   IsString,
   IsUUID,
@@ -11,6 +15,11 @@ import {
   ValidateNested,
 } from 'class-validator';
 import { Type } from 'class-transformer';
+import {
+  SepaSupportGroup,
+  SepaWhatsAppChannel,
+} from '../../../database/entities/patient-sepa-workshop-response.entity';
+import { SepaWorkshopResponseInputDto } from './sepa-workshop-response.dto';
 import { DurationDto } from '../../../shared/duration/duration.dto';
 
 export class UpsertPatientDetailsDto {
@@ -177,4 +186,40 @@ export class UpsertPatientDetailsDto {
   @IsOptional()
   @IsDateString()
   attendedEducationalTalkAt?: string;
+
+  @ApiPropertyOptional({ type: Boolean })
+  @IsOptional()
+  @IsBoolean()
+  receivedNutritionGuide?: boolean;
+
+  @ApiPropertyOptional({ type: Boolean })
+  @IsOptional()
+  @IsBoolean()
+  receivedNutritionCounseling?: boolean;
+
+  @ApiPropertyOptional({ enum: SepaSupportGroup, isArray: true })
+  @IsOptional()
+  @IsArray()
+  @ArrayUnique()
+  @IsEnum(SepaSupportGroup, { each: true })
+  sepaSupportGroups?: SepaSupportGroup[];
+
+  @ApiPropertyOptional({ enum: SepaWhatsAppChannel, isArray: true })
+  @IsOptional()
+  @IsArray()
+  @ArrayUnique()
+  @IsEnum(SepaWhatsAppChannel, { each: true })
+  sepaWhatsAppChannels?: SepaWhatsAppChannel[];
+
+  @ApiPropertyOptional({ type: Boolean })
+  @IsOptional()
+  @IsBoolean()
+  attendedSepaPrevenimosActivity?: boolean;
+
+  @ApiPropertyOptional({ type: SepaWorkshopResponseInputDto })
+  @IsOptional()
+  @IsObject()
+  @ValidateNested()
+  @Type(() => SepaWorkshopResponseInputDto)
+  sepaWorkshopResponse?: SepaWorkshopResponseInputDto;
 }

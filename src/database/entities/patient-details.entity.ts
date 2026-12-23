@@ -11,6 +11,7 @@ import {
   UpdateDateColumn,
 } from 'typeorm';
 import { Patient } from './patient.entity';
+import { SepaSupportGroup, SepaWhatsAppChannel } from './patient-sepa-workshop-response.entity';
 import { Duration } from './embedded/duration.embedded';
 import { HealthCenter } from './health-center.entity';
 
@@ -200,6 +201,21 @@ export class PatientDetails {
     nullable: true,
   })
   attendedEducationalTalkAt!: string | null;
+
+  @Column('boolean', { name: 'received_nutrition_guide', nullable: true })
+  receivedNutritionGuide!: boolean | null;
+
+  @Column('boolean', { name: 'received_nutrition_counseling', nullable: true })
+  receivedNutritionCounseling!: boolean | null;
+
+  @Column('text', { name: 'sepa_support_groups', array: true, nullable: true })
+  sepaSupportGroups!: SepaSupportGroup[] | null;
+
+  @Column('text', { name: 'sepa_whats_app_channels', array: true, nullable: true })
+  sepaWhatsAppChannels!: SepaWhatsAppChannel[] | null;
+
+  @Column('boolean', { name: 'attended_sepa_prevenimos_activity', nullable: true })
+  attendedSepaPrevenimosActivity!: boolean | null;
 
   @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
   createdAt!: Date;

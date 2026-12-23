@@ -94,7 +94,9 @@ export class FollowUpCompletionService {
       const warnings: CompleteFollowUpWarningDto[] = [];
 
       if (input.details && Object.keys(input.details).length > 0)
-        await this.patients.upsertDetails(patientId, input.details);
+        await this.patients.upsertDetails(patientId, input.details, manager, {
+          followUpId,
+        });
 
       for (const correction of input.diagnosisCorrections ?? [])
         await this.diagnoses.update(patientId, correction.diagnosisId, {
