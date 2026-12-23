@@ -6,6 +6,8 @@ import { AgentsController } from '../modules/agents/agents.controller';
 import { AgentsService } from '../modules/agents/agents.service';
 import { FoundationsController } from '../modules/foundations/foundations.controller';
 import { FoundationsService } from '../modules/foundations/foundations.service';
+import { PatientIncidentsController } from '../modules/patient-incidents/patient-incidents.controller';
+import { PatientIncidentsService } from '../modules/patient-incidents/patient-incidents.service';
 import { AlertsController } from '../modules/alerts/alerts.controller';
 import { AlertsService } from '../modules/alerts/alerts.service';
 import { AlertSummaryService } from '../modules/alerts/alert-summary.service';
@@ -110,6 +112,7 @@ import { SupportTicketsService } from '../modules/support-tickets/support-ticket
   imports: [ThrottlerModule.forRoot([{ ttl: 60_000, limit: 100 }])],
   controllers: [
     AlertsController,
+    PatientIncidentsController,
     CallCenterController,
     DashboardController,
     AgentsController,
@@ -162,6 +165,7 @@ import { SupportTicketsService } from '../modules/support-tickets/support-ticket
     { provide: AgentsService, useValue: {} },
     { provide: FoundationsService, useValue: {} },
     { provide: AlertsService, useValue: {} },
+    { provide: PatientIncidentsService, useValue: {} },
     { provide: AlertSummaryService, useValue: {} },
     { provide: CallCenterService, useValue: {} },
     { provide: DashboardService, useValue: {} },

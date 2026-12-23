@@ -13,6 +13,7 @@ import {
   optionalStep,
   runInAmbientTransaction,
 } from '../../../shared/database/ambient-transaction';
+import { PatientIncidentsService } from '../../patient-incidents/patient-incidents.service';
 import { AlertsService } from '../../alerts/alerts.service';
 import { ReenrollmentsService } from '../../enrollments/reenrollments.service';
 import { PatientAccessService } from '../../patients/access/patient-access.service';
@@ -68,6 +69,7 @@ export class FollowUpCompletionService {
     private readonly alerts: AlertsService,
     private readonly psychooncology: PsychooncologyAppointmentsService,
     private readonly reenrollments: ReenrollmentsService,
+    private readonly patientIncidents: PatientIncidentsService,
   ) {}
 
   async complete(
@@ -194,6 +196,21 @@ export class FollowUpCompletionService {
         });
       for (const address of input.addresses ?? [])
         await this.addresses.create(patientId, { ...address, ...linked });
+
+      if (input.patientIncident)
+        await this.patientIncidents.createFromFollowUp(
+          manager,
+          followUp,
+          input.patientIncident,
+          user,
+        );
+      if (input.patientIncidentComment)
+        await this.patientIncidents.commentFromFollowUp(
+          manager,
+          followUp,
+          input.patientIncidentComment,
+          user,
+        );
 
       if (input.alert)
         await this.alerts.create(

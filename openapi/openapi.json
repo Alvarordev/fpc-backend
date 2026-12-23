@@ -793,6 +793,139 @@
         ]
       }
     },
+    "/patient-incidents": {
+      "get": {
+        "operationId": "PatientIncidentsController_list",
+        "parameters": [
+          {
+            "name": "patientId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "REPORTED",
+                "IN_REVIEW",
+                "CLOSED"
+              ]
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100000,
+              "default": 1,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PatientIncidentsPageDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "patient-incidents"
+        ]
+      }
+    },
+    "/patient-incidents/{id}": {
+      "get": {
+        "operationId": "PatientIncidentsController_get",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PatientIncidentDetailDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "patient-incidents"
+        ]
+      }
+    },
+    "/patient-incidents/{id}/status": {
+      "patch": {
+        "operationId": "PatientIncidentsController_updateStatus",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdatePatientIncidentStatusDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "patient-incidents"
+        ]
+      }
+    },
     "/call-center/workload": {
       "get": {
         "description": "Pending follow-ups and reminders, with per-agent counts for today, this week and overdue.",
@@ -14917,6 +15050,213 @@
           "title"
         ]
       },
+      "PatientIncidentSummaryDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "patientId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "patientName": {
+            "type": "string"
+          },
+          "followUpId": {
+            "type": "string",
+            "nullable": true,
+            "format": "uuid"
+          },
+          "status": {
+            "enum": [
+              "REPORTED",
+              "IN_REVIEW",
+              "CLOSED"
+            ],
+            "type": "string"
+          },
+          "careCenter": {
+            "type": "string"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "patientId",
+          "patientName",
+          "followUpId",
+          "status",
+          "careCenter",
+          "createdAt",
+          "updatedAt"
+        ]
+      },
+      "PatientIncidentsPageDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PatientIncidentSummaryDto"
+            }
+          },
+          "total": {
+            "type": "number"
+          },
+          "pageSize": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "data",
+          "total",
+          "pageSize"
+        ]
+      },
+      "PatientIncidentEventDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "followUpId": {
+            "type": "string",
+            "nullable": true,
+            "format": "uuid"
+          },
+          "authorEmail": {
+            "type": "string",
+            "nullable": true
+          },
+          "body": {
+            "type": "string",
+            "nullable": true
+          },
+          "status": {
+            "nullable": true,
+            "enum": [
+              "REPORTED",
+              "IN_REVIEW",
+              "CLOSED"
+            ],
+            "type": "string"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "followUpId",
+          "authorEmail",
+          "body",
+          "status",
+          "createdAt"
+        ]
+      },
+      "PatientIncidentDetailDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "patientId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "patientName": {
+            "type": "string"
+          },
+          "followUpId": {
+            "type": "string",
+            "nullable": true,
+            "format": "uuid"
+          },
+          "status": {
+            "enum": [
+              "REPORTED",
+              "IN_REVIEW",
+              "CLOSED"
+            ],
+            "type": "string"
+          },
+          "careCenter": {
+            "type": "string"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "medicalRecordNumber": {
+            "type": "string"
+          },
+          "patientCondition": {
+            "type": "string"
+          },
+          "lastMedicalAction": {
+            "type": "string"
+          },
+          "context": {
+            "type": "string"
+          },
+          "needs": {
+            "type": "string"
+          },
+          "events": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PatientIncidentEventDto"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "patientId",
+          "patientName",
+          "followUpId",
+          "status",
+          "careCenter",
+          "createdAt",
+          "updatedAt",
+          "medicalRecordNumber",
+          "patientCondition",
+          "lastMedicalAction",
+          "context",
+          "needs",
+          "events"
+        ]
+      },
+      "UpdatePatientIncidentStatusDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "IN_REVIEW",
+              "CLOSED"
+            ]
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
       "CallCenterAgentDto": {
         "type": "object",
         "properties": {
@@ -20120,6 +20460,60 @@
           "type"
         ]
       },
+      "CreatePatientIncidentDto": {
+        "type": "object",
+        "properties": {
+          "careCenter": {
+            "type": "string",
+            "maxLength": 255
+          },
+          "medicalRecordNumber": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "patientCondition": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "lastMedicalAction": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "context": {
+            "type": "string",
+            "maxLength": 6000
+          },
+          "needs": {
+            "type": "string",
+            "maxLength": 6000
+          }
+        },
+        "required": [
+          "careCenter",
+          "medicalRecordNumber",
+          "patientCondition",
+          "lastMedicalAction",
+          "context",
+          "needs"
+        ]
+      },
+      "AddPatientIncidentCommentDto": {
+        "type": "object",
+        "properties": {
+          "incidentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "body": {
+            "type": "string",
+            "maxLength": 6000
+          }
+        },
+        "required": [
+          "incidentId",
+          "body"
+        ]
+      },
       "CreatePsychooncologyAppointmentDto": {
         "type": "object",
         "properties": {
@@ -20390,6 +20784,12 @@
           },
           "alert": {
             "$ref": "#/components/schemas/CreateAlertDto"
+          },
+          "patientIncident": {
+            "$ref": "#/components/schemas/CreatePatientIncidentDto"
+          },
+          "patientIncidentComment": {
+            "$ref": "#/components/schemas/AddPatientIncidentCommentDto"
           },
           "psychooncologyAppointment": {
             "description": "Optional step: if it fails, the rest is still saved and the failure comes back in warnings.",
