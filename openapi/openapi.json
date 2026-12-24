@@ -18006,6 +18006,10 @@
       "EnrollmentHealthBackgroundAssessmentDto": {
         "type": "object",
         "properties": {
+          "baseAssessmentId": {
+            "type": "string",
+            "format": "uuid"
+          },
           "hasPsychiatry": {
             "type": "boolean"
           },
@@ -20395,6 +20399,10 @@
       "CreatePatientHealthBackgroundAssessmentDto": {
         "type": "object",
         "properties": {
+          "baseAssessmentId": {
+            "type": "string",
+            "format": "uuid"
+          },
           "followUpId": {
             "type": "string",
             "format": "uuid"
@@ -24364,6 +24372,9 @@
             "type": "boolean",
             "nullable": true
           },
+          "isSnapshot": {
+            "type": "boolean"
+          },
           "activeComorbidities": {
             "type": "array",
             "items": {
@@ -24392,6 +24403,7 @@
           "patientId",
           "followUpId",
           "hasPsychiatry",
+          "isSnapshot",
           "activeComorbidities",
           "limitations",
           "familyCancerHistory",
@@ -28856,6 +28868,10 @@
       "UpdateHistoricalHealthBackgroundDto": {
         "type": "object",
         "properties": {
+          "baseAssessmentId": {
+            "type": "string",
+            "format": "uuid"
+          },
           "hasPsychiatry": {
             "type": "boolean"
           },

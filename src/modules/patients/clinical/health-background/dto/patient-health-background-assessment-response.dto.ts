@@ -53,6 +53,9 @@ export class PatientHealthBackgroundAssessmentResponseDto {
   @ApiProperty({ nullable: true })
   hasPsychiatry!: boolean | null;
 
+  @ApiProperty()
+  isSnapshot!: boolean;
+
   @ApiProperty({ type: PatientActiveComorbidityResponseDto, isArray: true })
   activeComorbidities!: PatientActiveComorbidityResponseDto[];
 
@@ -73,6 +76,7 @@ export class PatientHealthBackgroundAssessmentResponseDto {
       patientId: assessment.patientId,
       followUpId: assessment.followUpId,
       hasPsychiatry: assessment.hasPsychiatry,
+      isSnapshot: assessment.isSnapshot,
       activeComorbidities: (assessment.activeComorbidities ?? []).map(
         (item) => ({
           id: item.id,
