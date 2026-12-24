@@ -1,3 +1,4 @@
+import { ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import {
   IsArray,
@@ -34,6 +35,11 @@ export class CreatePatientFamilyCancerHistoryDto {
 
 export class CreatePatientHealthBackgroundAssessmentDto {
   @IsUUID() followUpId!: string;
+
+  @ApiPropertyOptional({ format: 'uuid' })
+  @IsOptional()
+  @IsUUID()
+  baseAssessmentId?: string;
 
   @IsOptional() @IsBoolean() hasPsychiatry?: boolean;
 

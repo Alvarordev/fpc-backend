@@ -38,6 +38,9 @@ export class PatientHealthBackgroundAssessment {
   @Column({ name: 'has_psychiatry', type: 'boolean', nullable: true })
   hasPsychiatry!: boolean | null;
 
+  @Column({ name: 'is_snapshot', type: 'boolean', default: false })
+  isSnapshot!: boolean;
+
   @OneToMany(() => PatientActiveComorbidity, (item) => item.assessment)
   activeComorbidities!: PatientActiveComorbidity[];
 
